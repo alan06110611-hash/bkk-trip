@@ -10,14 +10,15 @@
 <style>
 :root{--ink:#2a1630;--mute:#7a6276;--pink:#ff5c93;--pink2:#ffd1e1;--violet:#8f6bff;--yellow:#ffe14a;--red:#e8334a;--blue:#2b3a8f;--green:#22a35a;--card:#fff;--bg1:#ffb7d0;--bg2:#c7b1ff;--line:#f0dce8}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;overflow-x:clip}
+body{overflow-x:clip}
 body{margin:0;color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;background:linear-gradient(180deg,var(--bg1),var(--bg2) 60%,#a9c4ff) fixed;min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 h1,h2,h3{margin:0;line-height:1.15;font-weight:900}
 a{color:inherit}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-img{max-width:100%;display:block}
+img{max-width:100%;height:auto;display:block}
 .hide{display:none!important}
 .wrap{max-width:760px;margin:0 auto;padding:0 16px}
 .card{background:var(--card);border:3px solid var(--ink);border-radius:22px;padding:16px;box-shadow:0 4px 0 var(--ink);margin-bottom:16px}
