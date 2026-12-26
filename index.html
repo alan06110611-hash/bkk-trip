@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff8fb8">
+<title>泰素交麻妓 曼谷行</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2a1630;--mute:#7a6276;--pink:#ff5c93;--pink2:#ffd1e1;--violet:#8f6bff;--yellow:#ffe14a;--red:#e8334a;--blue:#2b3a8f;--green:#22a35a;--card:#fff;--bg1:#ffb7d0;--bg2:#c7b1ff;--line:#f0dce8}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;background:linear-gradient(180deg,var(--bg1),var(--bg2) 60%,#a9c4ff) fixed;min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{margin:0;line-height:1.15;font-weight:900}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+img{max-width:100%;display:block}
+.hide{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:22px;padding:16px;box-shadow:0 4px 0 var(--ink);margin-bottom:16px}
+.sticker{display:inline-block;background:var(--yellow);border:2px solid var(--ink);border-radius:999px;padding:3px 12px;font-weight:900;font-size:14px;transform:rotate(-2deg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 18px;border-radius:999px;border:3px solid var(--ink);background:var(--pink);color:#fff;font-weight:900;box-shadow:0 3px 0 var(--ink)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn.ghost{background:#fff;color:var(--ink)}
+.btn.yel{background:var(--yellow);color:var(--ink)}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px;border-width:2px}
+.muted{color:var(--mute)}
+.small{font-size:14px}
+input[type=text],input[type=number],select,textarea{width:100%;min-height:44px;border:2px solid var(--ink);border-radius:14px;padding:8px 12px;background:#fff;font-size:16px}
+textarea{min-height:90px;resize:vertical}
+label.fld{display:block;font-weight:700;margin:10px 0 4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sec-title{display:flex;align-items:center;gap:10px;margin:18px 0 12px}
+.sec-title h2{font-size:28px;color:#fff;-webkit-text-stroke:1.5px var(--ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--ink)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- 登入 -->
+<style>
+#login{position:fixed;inset:0;z-index:50;overflow:auto;background:linear-gradient(180deg,var(--bg1),var(--bg2));padding:calc(20px + env(safe-area-inset-top)) 16px 30px}
+#login .box{max-width:560px;margin:0 auto;text-align:center}
+#login img{border:3px solid var(--ink);border-radius:20px;box-shadow:0 4px 0 var(--ink);margin:12px 0 18px}
+#login h1{font-size:40px;color:#fff;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:14px}
+.names button{min-height:64px;font-size:20px;font-weight:900;border:3px solid var(--ink);border-radius:20px;background:#fff;box-shadow:0 4px 0 var(--ink)}
+.names button:nth-child(3n+1){background:#fff0f6}.names button:nth-child(3n+2){background:#fffbe0}.names button:nth-child(3n){background:#f1ecff}
+</style>
+<section id="login" class="hide" aria-label="選擇你是誰">
+<div class="box">
+<h1>泰素交麻妓</h1>
+<div class="sticker">曼谷 7 人行 · 2027.1.13–1.18</div>
+<img src="img/cover.jpg" alt="泰素交麻妓 Q 版封面" width="1600" height="900">
+<h2 style="font-size:22px">你是誰？點自己的名字</h2>
+<div class="names" id="nameBtns"></div>
+</div>
+</section>
+
+<!-- 頂部 -->
+<style>
+header.top{position:sticky;top:0;z-index:20;background:rgba(255,183,208,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:3px solid var(--ink);padding:calc(8px + env(safe-area-inset-top)) 0 8px}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header.top b{font-size:20px;font-weight:900}
+#meBtn{border:2px solid var(--ink);background:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px;min-height:40px}
+</style>
+<header class="top"><div class="wrap"><b>🇹🇭 泰素交麻妓</b><button id="meBtn" type="button">我是 …</button></div></header>
+
+<main class="wrap" id="app">
+
+<!-- 首頁 -->
+<section data-view="home">
+<style>
+.hero-img{border:3px solid var(--ink);border-radius:22px;box-shadow:0 4px 0 var(--ink);margin:16px 0}
+.count{text-align:center}
+.count .big{font-size:64px;font-weight:900;line-height:1;color:var(--pink);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill}
+.now{border-left:8px solid var(--pink);padding-left:12px}
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.quick a{display:flex;flex-direction:column;justify-content:center;min-height:84px;text-decoration:none;background:#fff;border:3px solid var(--ink);border-radius:20px;box-shadow:0 4px 0 var(--ink);padding:12px;font-weight:900;font-size:18px}
+.quick a span{font-weight:500;font-size:13px;color:var(--mute)}
+</style>
+<img class="hero-img" src="img/cover.jpg" alt="泰素交麻妓封面" width="1600" height="900">
+<div class="card count" id="countCard"></div>
+<div class="card" id="nowCard"></div>
+<div class="quick">
+<a href="#plan">每日行程<span>圖＋文字＋地圖</span></a>
+<a href="#meet">集合時間<span>不要遲到</span></a>
+<a href="#money">分帳<span>誰欠誰多少</span></a>
+<a href="#photos">回憶照片<span>大家一起上傳</span></a>
+<a href="#list">行李／必吃<span>自己打勾</span></a>
+<a href="#info">緊急資訊<span>電話、泰語</span></a>
+</div>
+</section>
+
+<!-- 行程 -->
+<section data-view="plan" class="hide">
+<style>
+.daytabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
+.daytabs button{flex:none;min-height:44px;padding:6px 16px;border:3px solid var(--ink);border-radius:999px;background:#fff;font-weight:900}
+.daytabs button[aria-selected=true]{background:var(--yellow)}
+.dayimg{border:3px solid var(--ink);border-radius:18px;margin-bottom:14px;cursor:zoom-in}
+.dayhead h2{font-size:24px}
+.tl{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.tl li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:12px;border:2px solid var(--line);border-radius:16px;background:#fffafc}
+.tl li.hi{background:#fff6c9;border-color:var(--ink)}
+.tl .t{font-weight:900;color:var(--pink);font-variant-numeric:tabular-nums}
+.tl a.place{font-weight:900;font-size:17px;text-decoration:none;border-bottom:2px dashed var(--pink)}
+.tl a.place::after{content:" 📍";font-size:13px}
+.tl b{font-size:17px}
+.tl .note{display:block;color:var(--mute);font-size:15px}
+.opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.opts a{font-size:14px;text-decoration:none;border:2px solid var(--ink);border-radius:999px;padding:3px 10px;background:#fff}
+</style>
+<div class="sec-title"><h2>每日行程</h2></div>
+<div class="daytabs" id="dayTabs" role="tablist"></div>
+<div class="card" id="dayBody"></div>
+<p class="small muted" style="text-align:center">點地點名稱會打開 Google 地圖。行程依實際交通與現場狀況彈性調整。</p>
+</section>
+
+<!-- 集合 -->
+<section data-view="meet" class="hide">
+<style>
+.meet{list-style:none;margin:0;padding:0}
+.meet li{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;padding:12px 0;border-top:2px dashed var(--line)}
+.meet li:first-child{border-top:0}
+.meet .d{font-weight:900}
+.meet .tm{font-size:24px;font-weight:900;color:var(--pink)}
+.meet li.past{opacity:.45}
+</style>
+<div class="sec-title"><h2>集合時間</h2></div>
+<div class="card"><ul class="meet" id="meetList"></ul></div>
+</section>
+
+<!-- 分帳 -->
+<section data-view="money" class="hide">
+<style>
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:#fff;min-height:40px;padding:4px 14px;font-weight:900}
+.seg button[aria-pressed=true]{background:var(--yellow)}
+.bal{display:grid;gap:8px;margin-top:10px}
+.bal .r{display:grid;grid-template-columns:56px minmax(0,1fr) 96px;gap:8px;align-items:center;font-size:15px}
+.bal .bar{height:18px;position:relative;background:#f5eef3;border-radius:9px;overflow:hidden}
+.bal .bar i{position:absolute;top:0;bottom:0}
+.bal .bar i.p{left:50%;background:var(--green)}
+.bal .bar i.n{right:50%;background:var(--red)}
+.bal .bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--ink)}
+.bal .v{text-align:right;font-weight:900;font-variant-numeric:tabular-nums}
+.xfer{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+.xfer li{display:flex;justify-content:space-between;gap:8px;align-items:center;background:#fffafc;border:2px solid var(--ink);border-radius:14px;padding:10px 14px;font-weight:700}
+.xfer li b{font-size:18px;color:var(--pink)}
+.who{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.who label{display:flex;align-items:center;gap:6px;min-height:44px;border:2px solid var(--ink);border-radius:12px;padding:4px 10px;background:#fff;font-weight:700}
+.who input{width:20px;height:20px;accent-color:var(--pink)}
+.custom{display:grid;gap:8px;margin-top:8px}
+.custom .c{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:center;font-weight:700}
+.exp{list-style:none;margin:0;padding:0}
+.exp li{padding:12px 0;border-top:2px dashed var(--line)}
+.exp li:first-child{border-top:0}
+.exp .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.exp .top b{font-size:17px}
+.exp .amt{font-weight:900;white-space:nowrap}
+.exp .meta{font-size:14px;color:var(--mute)}
+.err{color:var(--red);font-weight:700;font-size:14px}
+.status{font-size:14px;color:var(--mute)}
+</style>
+<div class="sec-title"><h2>分帳</h2></div>
+<div class="card">
+<div class="row" style="justify-content:space-between">
+<h3>結算</h3>
+<div class="seg" role="group" aria-label="顯示幣別"><button type="button" data-cur="THB" aria-pressed="true">泰銖</button><button type="button" data-cur="TWD" aria-pressed="false">台幣</button></div>
+</div>
+<p class="status" id="rateLine">匯率載入中…</p>
+<div id="settle"><p class="muted">還沒有帳目。</p></div>
+</div>
+<div class="card">
+<div class="row" style="justify-content:space-between"><h3 id="formTitle">新增一筆</h3><button type="button" class="btn sm ghost hide" id="cancelEdit">取消修改</button></div>
+<form id="expForm" autocomplete="off">
+<label class="fld" for="eTitle">項目</label>
+<input type="text" id="eTitle" maxlength="80" placeholder="例如：Here Hai 蟹肉炒飯" required>
+<div class="row" style="align-items:flex-end">
+<div style="flex:2 1 160px"><label class="fld" for="eAmount">金額</label><input type="number" id="eAmount" inputmode="decimal" min="0" step="0.01" required></div>
+<div style="flex:1 1 110px"><label class="fld" for="eCur">幣別</label><select id="eCur"><option value="THB">泰銖 THB</option><option value="TWD">台幣 TWD</option></select></div>
+</div>
+<label class="fld" for="ePayer">誰付的</label>
+<select id="ePayer"></select>
+<div class="row" style="justify-content:space-between;margin-top:10px"><span class="fld" style="margin:0">哪些人要分</span><span class="row"><button type="button" class="btn sm ghost" id="allIn">全選</button><button type="button" class="btn sm ghost" id="noneIn">全不選</button></span></div>
+<div class="who" id="eWho" style="margin-top:8px"></div>
+<span class="fld">怎麼分</span>
+<div class="seg" role="group" aria-label="分法"><button type="button" data-mode="equal" aria-pressed="true">平分</button><button type="button" data-mode="custom" aria-pressed="false">各自填金額</button></div>
+<div class="custom hide" id="eCustom"></div>
+<p class="small muted" id="splitHint"></p>
+<p class="err" id="eErr" role="alert"></p>
+<button type="submit" class="btn" id="eSubmit">記一筆</button>
+</form>
+</div>
+<div class="card"><h3>帳目</h3><ul class="exp" id="expList"><li class="muted">載入中…</li></ul></div>
+</section>
+
+<!-- 清單 -->
+<section data-view="list" class="hide">
+<style>
+.chk{list-style:none;margin:0;padding:0}
+.chk li{display:flex;align-items:center;gap:12px;min-height:48px;border-top:2px dashed var(--line)}
+.chk li:first-child{border-top:0}
+.chk label{display:flex;align-items:center;gap:12px;flex:1;min-height:48px;cursor:pointer}
+.chk input{width:24px;height:24px;flex:none;accent-color:var(--pink)}
+.chk input:checked+span{text-decoration:line-through;color:var(--mute)}
+.chk .x{border:0;background:none;font-size:18px;min-width:44px;min-height:44px;color:var(--mute)}
+.prog{height:14px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:#fff;margin:8px 0 4px}
+.prog i{display:block;height:100%;background:var(--pink)}
+</style>
+<div class="sec-title"><h2>清單</h2></div>
+<div class="daytabs" role="tablist"><button type="button" data-list="pack" aria-selected="true">行李清單</button><button type="button" data-list="eat" aria-selected="false">必吃清單</button></div>
+<div class="card">
+<p class="small muted" style="margin:0">只會存在你自己的手機上，每個人各自打勾。</p>
+<div class="prog"><i id="listProg" style="width:0"></i></div>
+<p class="small" id="listCount" style="margin:0 0 6px"></p>
+<ul class="chk" id="chkList"></ul>
+<form class="row" id="addItem" style="margin-top:12px"><input type="text" id="newItem" maxlength="40" placeholder="新增項目" style="flex:1 1 180px"><button class="btn sm" type="submit">新增</button></form>
+</div>
+</section>
+
+<!-- 備忘錄 -->
+<section data-view="memo" class="hide">
+<style>
+.memos{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.memos li{background:#fffbe0;border:2px solid var(--ink);border-radius:16px;padding:12px}
+.memos li.pin{background:#ffe8f1}
+.memos .txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.memos .meta{font-size:13px;color:var(--mute);margin-top:6px}
+</style>
+<div class="sec-title"><h2>備忘錄</h2></div>
+<div class="card">
+<form id="memoForm"><label class="fld" for="memoText" style="margin-top:0">大家都能看、都能改</label><textarea id="memoText" maxlength="1000" placeholder="例如：吹風機宥憲帶、1/14 記得帶護照"></textarea><div class="row" style="margin-top:8px"><button class="btn" type="submit" id="memoSubmit">貼上去</button><button class="btn ghost hide" type="button" id="memoCancel">取消修改</button></div></form>
+</div>
+<ul class="memos" id="memoList"><li class="muted">載入中…</li></ul>
+</section>
+
+<!-- 回憶 -->
+<section data-view="photos" class="hide">
+<style>
+.ph-tools{position:sticky;top:64px;z-index:5;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:10px;box-shadow:0 3px 0 var(--ink);margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ph{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;border:2px solid var(--ink);background:#eee;padding:0;cursor:pointer}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph .tick{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.3);display:none;align-items:center;justify-content:center;color:#fff;font-weight:900}
+.selecting .ph .tick{display:flex}
+.ph.on .tick{background:var(--pink)}
+.ph.on{outline:4px solid var(--pink);outline-offset:-4px}
+.ph small{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.6));color:#fff;font-size:12px;padding:10px 6px 4px;text-align:left}
+#lightbox{position:fixed;inset:0;z-index:60;background:rgba(20,8,24,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+#lightbox img{max-height:78vh;border-radius:12px}
+#lightbox .row{margin-top:12px}
+</style>
+<div class="sec-title"><h2>回憶照片</h2></div>
+<div class="ph-tools">
+<div class="row">
+<label class="btn" for="upInput">上傳照片</label><input type="file" id="upInput" accept="image/*" multiple class="hide">
+<button type="button" class="btn ghost" id="selBtn">選取</button>
+<button type="button" class="btn yel hide" id="dlBtn">下載 (0)</button>
+<button type="button" class="btn ghost hide" id="allBtn">全選</button>
+</div>
+<p class="status" id="phStatus" style="margin:6px 0 0"></p>
+</div>
+<div class="grid" id="phGrid"></div>
+<p class="muted small" id="phEmpty" style="text-align:center">還沒有照片，旅行時記得上傳！</p>
+<img src="img/end.jpg" alt="泰素交麻妓完美落幕" width="1600" height="900" style="border:3px solid var(--ink);border-radius:20px;margin-top:16px">
+</section>
+<div id="lightbox" class="hide" role="dialog" aria-label="照片"><img id="lbImg" alt=""><p id="lbMeta" style="color:#fff;margin:8px 0 0"></p><div class="row"><button type="button" class="btn yel" id="lbDl">下載</button><button type="button" class="btn ghost" id="lbDel">刪除</button><button type="button" class="btn ghost" id="lbClose">關閉</button></div></div>
+
+<!-- 資訊 -->
+<section data-view="info" class="hide">
+<style>
+.tel{list-style:none;margin:0;padding:0}
+.tel li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:2px dashed var(--line)}
+.tel li:first-child{border-top:0}
+.tel a{font-weight:900;font-size:20px;color:var(--red);text-decoration:none;white-space:nowrap}
+.thai{width:100%;border-collapse:collapse;font-size:15px}
+.thai td{padding:8px 4px;border-top:2px dashed var(--line);vertical-align:top}
+.thai td:nth-child(2){font-size:18px}
+.addr{font-size:20px;line-height:1.5;background:#fffbe0;border:2px solid var(--ink);border-radius:14px;padding:12px}
+.rule h3{font-size:17px;margin-top:10px}
+.rule p{margin:4px 0 0}
+</style>
+<div class="sec-title"><h2>緊急資訊</h2></div>
+<div class="card">
+<h3>泰國當地</h3>
+<ul class="tel">
+<li><span>報警</span><a href="tel:191">191</a></li>
+<li><span>觀光警察（有英文）</span><a href="tel:1155">1155</a></li>
+<li><span>救護車</span><a href="tel:1669">1669</a></li>
+<li><span>消防</span><a href="tel:199">199</a></li>
+<li><span>駐泰國台北經濟文化辦事處<br><span class="small muted">急難專線，非緊急請勿撥打</span></span><a href="tel:+66816664006">081-666-4006</a></li>
+<li><span>辦事處辦公室<br><span class="small muted">週一至五 9:00–17:00</span></span><a href="tel:+6621193555">02-119-3555</a></li>
+<li><span>外交部急難救助專線<br><span class="small muted">從台灣撥打</span></span><a href="tel:0800085095">0800-085-095</a></li>
+<li><span>宇廷（領隊）</span><a href="tel:+886908613538">+886 908 613 538</a></li>
+</ul>
+<p class="small muted">辦事處資料來自外交部領事事務局網站。</p>
+</div>
+<div class="card">
+<h3>飯店地址（給司機看）</h3>
+<p style="margin:6px 0">Royal View Resort Rang Nam</p>
+<div class="addr" id="addrTh">27/3 ซอยราชวิถี 3 ถนนรางน้ำ แขวงถนนพญาไท เขตราชเทวี กรุงเทพฯ 10400</div>
+<p class="small" style="margin:6px 0">27/3 Soi Rajawithi 3, Rangnam Road, Ratchathewi, Bangkok 10400</p>
+<div class="row"><button type="button" class="btn sm" id="copyAddr">複製泰文地址</button><a class="btn sm ghost" href="https://www.google.com/maps/search/?api=1&amp;query=Royal%20View%20Resort%20Rang%20Nam%20Bangkok" target="_blank" rel="noopener">打開地圖</a></div>
+<p class="small muted">入住 14:00 後，退房 12:00 前</p>
+</div>
+<div class="card rule">
+<h3 style="margin-top:0">✈️ 入境 TDAC</h3><p>抵達前 3 天內，每人到官方網站 tdac.immigration.go.th 免費填寫，存好 QR Code。小心收費的山寨網站。</p>
+<h3>🚭 電子菸別帶</h3><p>泰國禁止電子菸和加熱菸，持有可能被罰款甚至被抓。</p>
+<h3>🌿 大麻別碰</h3><p>沒有泰國醫師處方不能買，任何東西都不能帶回台灣。</p>
+<h3>👕 穿著</h3><p>寺廟不能穿短褲、背心。高空酒吧要 smart casual，不能穿拖鞋，記得帶護照。</p>
+</div>
+<div class="sec-title"><h2>實用泰語</h2></div>
+<div class="card" style="overflow-x:auto"><table class="thai" id="thaiTbl"></table><p class="small muted">男生句尾加 khrap，女生加 kha，聽起來比較有禮貌。</p></div>
+<div class="sec-title"><h2>航班與飯店</h2></div>
+<img src="img/flight.jpg" alt="航班資訊" width="1600" height="900" style="border:3px solid var(--ink);border-radius:18px;margin-bottom:12px">
+<img src="img/hotel.jpg" alt="飯店資訊" width="1600" height="901" style="border:3px solid var(--ink);border-radius:18px">
+</section>
+
+<!-- 更多 -->
+<section data-view="more" class="hide">
+<div class="sec-title"><h2>更多</h2></div>
+<div class="quick">
+<a href="#meet">集合時間<span>每天在哪集合</span></a>
+<a href="#list">行李／必吃<span>自己打勾</span></a>
+<a href="#memo">備忘錄<span>大家都能寫</span></a>
+<a href="#info">緊急資訊<span>電話、地址、泰語</span></a>
+</div>
+</section>
+</main>
+
+<!-- 底部導覽 -->
+<style>
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:3px solid var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav.bottom a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:62px;text-decoration:none;font-size:13px;font-weight:700;gap:2px}
+nav.bottom a i{font-style:normal;font-size:22px;line-height:1}
+nav.bottom a[aria-current=page]{color:var(--pink)}
+nav.bottom a[aria-current=page] i{transform:scale(1.15)}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;z-index:70;max-width:90vw;text-align:center}
+</style>
+<nav class="bottom" aria-label="主選單"><div class="in">
+<a href="#home" data-nav="home"><i>🏠</i>首頁</a>
+<a href="#plan" data-nav="plan"><i>🗓️</i>行程</a>
+<a href="#money" data-nav="money"><i>💸</i>分帳</a>
+<a href="#photos" data-nav="photos"><i>📸</i>回憶</a>
+<a href="#more" data-nav="more"><i>☰</i>更多</a>
+</div></nav>
+<div id="toast" class="hide" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
