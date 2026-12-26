@@ -59,7 +59,7 @@ const DAYS = [
     ['19:00', '耀華力路掃街', '邊走邊吃', 'Yaowarat Road Bangkok'],
     ['21:00', 'Aether BKK 44 樓', 'smart casual，不能穿拖鞋，帶護照', 'AETHER BKK Dusit Central Park'],
     ['22:00', '叫 Grab 回飯店', '', '']]},
-  { d: 'Day 4', date: '1/16（六）', title: '水上市場包車＋考山路', imgs: ['day4'], items: [
+  { d: 'Day 4', date: '1/16（六）', title: '水上市場包車＋考山路', imgs: ['b4'], items: [
     ['08:30', '包車出發', '飯店大廳集合，車程約 1.5 小時', 'Royal View Resort Rang Nam Bangkok', 1],
     ['10:00', '丹嫩莎朵水上市場', '坐船逛、吃船麵', 'Damnoen Saduak Floating Market'],
     ['12:00', '美功鐵道市場＋午餐', '看火車穿過市場', 'Maeklong Railway Market'],
