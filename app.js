@@ -37,7 +37,7 @@ const DAYS = [
     ['16:00', 'Here Hai 蟹肉炒飯', '蟹肉炒飯、蟹肉煎蛋、蒜香瀨尿蝦。17:30 打烊，早點出發', 'Here Hai Bangkok'],
     ['18:15', 'Asiatique 河濱夜市', '摩天輪、逛街、河邊拍照', 'Asiatique The Riverfront'],
     ['21:00', 'Tichuca 高空酒吧', '或回飯店休息，自由選擇', 'Tichuca Rooftop Bar Bangkok']]},
-  { d: 'Day 2', date: '1/14（四）', title: '大城包車＋人妖秀', imgs: ['day2'], items: [
+  { d: 'Day 2', date: '1/14（四）', title: '大城包車＋人妖秀', imgs: ['b2'], items: [
     ['08:00', '包車出發往大城', '飯店大廳集合，車程約 1.5 小時', 'Royal View Resort Rang Nam Bangkok', 1],
     ['09:30', '大城獅子動物園', '看獅子、大象表演、餵長頸鹿', 'Sriayuthaya Lion Park'],
     ['13:00', '大城泰國蝦午餐', '6 個人以上一起點最划算', 'river prawn restaurant Ayutthaya'],
