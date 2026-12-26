@@ -78,16 +78,6 @@ const DAYS = [
     ['23:00', '抵達素萬那普機場', '1/18（一）02:15 BR206 起飛，06:50 抵達桃園', 'Suvarnabhumi Airport', 1]]}
 ];
 
-const MEETS = [
-  [0, '06:10', 'A 組 桃園機場第二航廈', 'Taoyuan International Airport Terminal 2'],
-  [0, '07:15', 'B 組 桃園機場第二航廈', 'Taoyuan International Airport Terminal 2'],
-  [0, '13:45', '素萬那普機場 全員會合', 'Suvarnabhumi Airport'],
-  [1, '08:00', '飯店大廳（大城包車）', 'Royal View Resort Rang Nam Bangkok'],
-  [2, '11:00', 'ICONSIAM', 'ICONSIAM'],
-  [3, '08:30', '飯店大廳（水上市場包車）', 'Royal View Resort Rang Nam Bangkok'],
-  [4, '10:00', '退房，行李寄放飯店', 'Royal View Resort Rang Nam Bangkok'],
-  [4, '21:30', '飯店大廳（送機）', 'Royal View Resort Rang Nam Bangkok']
-];
 
 const PACK = ['護照（效期 6 個月以上）', 'TDAC 入境卡 QR Code', '泰銖現金', '信用卡', 'eSIM 或網卡', '手機充電線', '行動電源（放隨身行李）', '防曬', '防蚊液', '太陽眼鏡', '帽子', '拖鞋（水上市場用）', '薄外套（冷氣很強）', '高空酒吧的衣服＋包鞋', '換洗衣物', '個人藥品', '牙刷、盥洗用品', '折疊傘', '伴手禮的行李空間'];
 const EAT = ['泰奶', '芒果糯米飯', '船麵', '打拋豬飯', '冬蔭功', '蟹肉炒飯', '泰式炒河粉', '烤豬肉串', '青木瓜沙拉', '綠咖哩', '泰國蝦', '生蠔', '椰子冰淇淋', '烤海鮮'];
@@ -127,24 +117,72 @@ $('#meBtn').addEventListener('click', showLogin);
 function renderMe() { $('#meBtn').textContent = me ? `我是 ${me}・切換` : '選擇身分'; }
 
 // ===== 路由 =====
-const VIEWS = ['home', 'plan', 'meet', 'money', 'list', 'memo', 'photos', 'info', 'more'];
+const VIEWS = ['home', 'plan', 'meet', 'money', 'list', 'memo', 'photos', 'info', 'more', 'vote', 'driver'];
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
   $$('[data-view]').forEach(s => s.classList.toggle('hide', s.dataset.view !== v));
-  const navKey = ['meet', 'list', 'memo', 'info'].includes(v) ? 'more' : v;
+  const navKey = ['meet', 'list', 'memo', 'info', 'vote', 'driver'].includes(v) ? 'more' : v;
   $$('nav.bottom a').forEach(a => { if (a.dataset.nav === navKey) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   window.scrollTo(0, 0);
   if (v === 'home') renderHome();
-  if (v === 'meet') renderMeet();
+  if (v === 'meet') { initMeet(); resetMeetForm(); }
   if (v === 'money') initMoney();
   if (v === 'memo') initMemo();
   if (v === 'photos') initPhotos();
   if (v === 'list') renderList();
+  if (v === 'vote') initPolls();
+  if (v === 'driver') renderDriverList();
 }
 addEventListener('hashchange', route);
 
+// ===== 首頁：下次集合 =====
+function renderNextMeet() {
+  const el = $('#meetCard'); if (!el) return;
+  if (!meets.length) { el.innerHTML = '<div class="sticker" style="background:#fff">下次集合</div><p class="muted" style="margin:8px 0 0">' + (meetReady ? '還沒有集合時間，點這裡新增' : '載入中…') + '</p>'; return; }
+  const now = new Date();
+  const at = x => { const d = tripDate(x.day_index); d.setHours(+x.time.slice(0, 2), +x.time.slice(3, 5), 0, 0); return d; };
+  const next = meets.map(x => ({ x, t: at(x) })).filter(o => o.t > now).sort((a, b) => a.t - b.t)[0];
+  if (!next) { el.innerHTML = '<div class="sticker" style="background:#fff">下次集合</div><p style="margin:8px 0 0;font-weight:700">集合都結束了，辛苦大家 🎉</p>'; return; }
+  const mins = Math.round((next.t - now) / 60000);
+  const left = mins >= 1440 ? `還有 ${Math.floor(mins / 1440)} 天 ${Math.floor(mins % 1440 / 60)} 小時` : mins >= 60 ? `還有 ${Math.floor(mins / 60)} 小時 ${mins % 60} 分鐘` : `還有 ${mins} 分鐘`;
+  el.href = map(next.x.map_query || next.x.place); el.target = '_blank'; el.rel = 'noopener';
+  el.innerHTML = `<div class="sticker" style="background:#fff">下次集合</div><div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:8px"><div class="tm">${esc(next.x.time)}</div><div class="left">${esc(left)}</div></div><div style="font-weight:900;font-size:19px">${esc(DAYS[next.x.day_index].date)} ${esc(next.x.place)} 📍</div>${next.x.note ? `<div class="small">${esc(next.x.note)}</div>` : ''}<div class="small muted" style="margin-top:4px">點一下打開地圖</div>`;
+}
+setInterval(() => { if (location.hash === '' || location.hash === '#home') renderNextMeet(); }, 60000);
+
+// ===== 首頁：天氣 =====
+const WX_PLACES = [['曼谷', 13.7563, 100.5018], ['大城', 14.3532, 100.5689]];
+let wxLoaded = false;
+async function loadWeather() {
+  if (wxLoaded) return; wxLoaded = true;
+  const i = tripIndex();
+  const target = i >= 0 && i < TRIP_DAYS ? tripDate(i) : (i < 0 && -i <= 15 ? tripDate(0) : today0());
+  const ymd = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(target.getDate()).padStart(2, '0')}`;
+  const label = i >= 0 && i < TRIP_DAYS ? `今天天氣（${DAYS[i].date}）` : (i < 0 && -i <= 15 ? '出發日 1/13 天氣預報' : '曼谷今天天氣');
+  $('#wxTitle').textContent = label;
+  try {
+    const res = await Promise.all(WX_PLACES.map(([, la, lo]) => fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Asia%2FBangkok&forecast_days=16`).then(r => r.json())));
+    let maxRain = 0; const cells = [];
+    res.forEach((j, k) => {
+      const idx = j.daily.time.indexOf(ymd); const n = idx < 0 ? 0 : idx;
+      const hi = Math.round(j.daily.temperature_2m_max[n]), lo = Math.round(j.daily.temperature_2m_min[n]), rain = j.daily.precipitation_probability_max[n] ?? 0;
+      maxRain = Math.max(maxRain, rain);
+      cells.push(`<div><b>${esc(WX_PLACES[k][0])}</b><span class="t">${hi}°</span> <span class="muted">/ ${lo}°C</span><div class="small">下雨機率 ${rain}%</div></div>`);
+    });
+    $('#wxBox').innerHTML = cells.join('');
+    if (i < 0 && -i > 15) $('#wxTip').textContent = '出發前 15 天內會改顯示出發日的預報。';
+    else $('#wxTip').textContent = maxRain >= 40 ? '☔ 下雨機率偏高，記得帶傘！' : '☀️ 應該不太會下雨，記得防曬、多喝水。';
+  } catch (e) { $('#wxBox').innerHTML = '<p class="muted">天氣暫時讀不到，晚點再看。</p>'; wxLoaded = false; }
+}
+
+// ===== 首頁：匯率計算機 =====
+function renderCalcRate() { const el = $('#calcRate'); if (el) el.textContent = `1 台幣 ≈ ${rate.toFixed(3)} 泰銖（${rateSrc}）`; }
+$('#cTHB').addEventListener('input', () => { const v = +$('#cTHB').value; $('#cTWD').value = $('#cTHB').value === '' ? '' : Math.round(v / rate * 10) / 10; });
+$('#cTWD').addEventListener('input', () => { const v = +$('#cTWD').value; $('#cTHB').value = $('#cTWD').value === '' ? '' : Math.round(v * rate * 10) / 10; });
+
 // ===== 首頁 =====
 function renderHome() {
+  renderNextMeet(); renderOwe(); loadWeather(); renderCalcRate();
   const i = tripIndex();
   const c = $('#countCard');
   if (i < 0) c.innerHTML = `<div class="sticker">出發倒數</div><div class="big" style="margin-top:10px">${-i}</div><div style="font-weight:900;font-size:20px">天</div><p class="muted small" style="margin:6px 0 0">2027 年 1 月 13 日（三）出發</p>`;
@@ -179,7 +217,7 @@ function renderDay() {
     `<div class="dayhead"><div class="sticker">${esc(d.d)}・${esc(d.date)}</div><h2 style="margin-top:8px">${esc(d.title)}</h2></div>
     <ol class="tl">${d.items.map(it => {
       const past = isToday && toMin(it[0]) != null && toMin(it[0]) < m - 60;
-      return `<li class="${it[4] ? 'hi' : ''}" style="${past ? 'opacity:.5' : ''}"><div class="t">${esc(it[0])}</div><div>${it[3] ? `<a class="place" href="${map(it[3])}" target="_blank" rel="noopener">${esc(it[1])}</a>` : `<b>${esc(it[1])}</b>`}${it[2] ? `<span class="note">${esc(it[2])}</span>` : ''}${it[5] ? `<div class="opts">${it[5].map(o => `<a href="${map(o[1])}" target="_blank" rel="noopener">${esc(o[0])} 📍</a>`).join('')}<span class="small muted" style="align-self:center">或飯店早餐</span></div>` : ''}</div></li>`;
+      return `<li class="${it[4] ? 'hi' : ''}" style="${past ? 'opacity:.5' : ''}"><div class="t">${esc(it[0])}</div><div>${it[3] ? `<a class="place" href="${map(it[3])}" target="_blank" rel="noopener">${esc(it[1])}</a>` : `<b>${esc(it[1])}</b>`}${it[2] ? `<span class="note">${esc(it[2])}</span>` : ''}${placeByQuery(it[3]) ? `<button type="button" class="btn sm ghost" style="margin-top:6px" data-drvq="${esc(it[3])}">🚕 給司機看</button>` : ''}${it[5] ? `<div class="opts">${it[5].map(o => `<a href="${map(o[1])}" target="_blank" rel="noopener">${esc(o[0])} 📍</a>`).join('')}<span class="small muted" style="align-self:center">或飯店早餐</span></div>` : ''}</div></li>`;
     }).join('')}</ol>`;
 }
 $('#dayTabs').addEventListener('click', e => {
@@ -188,16 +226,62 @@ $('#dayTabs').addEventListener('click', e => {
 });
 $('#dayBody').addEventListener('click', e => {
   const img = e.target.closest('img.dayimg'); if (img) window.open(img.dataset.full, '_blank');
+  const dq = e.target.closest('[data-drvq]'); if (dq) { const p = placeByQuery(dq.dataset.drvq); if (p) openDriver(p); }
 });
 
-// ===== 集合 =====
+// ===== 集合（共用，可新增修改） =====
+let meets = []; let meetReady = false; let mtEdit = null;
+$('#mtDay').innerHTML = DAYS.map((d, i) => `<option value="${i}">${esc(d.d)}・${esc(d.date)}</option>`).join('');
+function initMeet() {
+  if (meetReady) return renderMeet(); meetReady = true;
+  if (!sb) { $('#meetList').innerHTML = '<li class="err">連不上資料庫。</li>'; return; }
+  loadMeets();
+  sb.channel('meet').on('postgres_changes', { event: '*', schema: 'public', table: 'meets' }, loadMeets).subscribe();
+}
+async function loadMeets() {
+  const { data, error } = await sb.from('meets').select('*').order('day_index').order('time');
+  if (error) { $('#meetList').innerHTML = '<li class="err">讀取失敗，請重新整理。</li>'; return; }
+  meets = data || []; renderMeet(); renderNextMeet();
+}
 function renderMeet() {
+  if (!meets.length) { $('#meetList').innerHTML = '<li class="muted">還沒有集合時間，從下面新增。</li>'; return; }
   const i = tripIndex(), m = nowMin();
-  $('#meetList').innerHTML = MEETS.map(([di, t, where, q]) => {
-    const past = di < i || (di === i && toMin(t) < m - 30);
-    return `<li class="${past ? 'past' : ''}"><div><div class="d">${esc(DAYS[di].date)}</div><div class="tm">${esc(t)}</div></div><div style="align-self:center"><a class="place" style="font-weight:900;font-size:17px;text-decoration:none;border-bottom:2px dashed var(--pink)" href="${map(q)}" target="_blank" rel="noopener">${esc(where)} 📍</a></div></li>`;
+  $('#meetList').innerHTML = meets.map(x => {
+    const past = x.day_index < i || (x.day_index === i && toMin(x.time) < m - 30);
+    return `<li class="${past ? 'past' : ''}"><div><div class="d">${esc(DAYS[x.day_index].date)}</div><div class="tm">${esc(x.time)}</div></div><div style="align-self:center"><a class="place" style="font-weight:900;font-size:17px;text-decoration:none;border-bottom:2px dashed var(--pink)" href="${map(x.map_query || x.place)}" target="_blank" rel="noopener">${esc(x.place)} 📍</a>${x.note ? `<span class="muted small" style="display:block">${esc(x.note)}</span>` : ''}<div class="row" style="margin-top:6px"><button type="button" class="btn sm ghost" data-mtedit="${esc(x.id)}">修改</button><button type="button" class="btn sm ghost" data-mtdel="${esc(x.id)}">刪除</button></div></div></li>`;
   }).join('');
 }
+function resetMeetForm() {
+  mtEdit = null; $('#mtForm').reset(); $('#mtDay').value = String(Math.min(Math.max(tripIndex(), 0), TRIP_DAYS - 1));
+  $('#mtTitle').textContent = '新增集合時間'; $('#mtSubmit').textContent = '新增'; $('#mtCancel').classList.add('hide'); $('#mtErr').textContent = '';
+}
+$('#mtCancel').addEventListener('click', resetMeetForm);
+$('#mtForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('#mtErr').textContent = '';
+  const row = { day_index: +$('#mtDay').value, time: $('#mtTime').value.slice(0, 5), place: $('#mtPlace').value.trim(), map_query: $('#mtMap').value.trim() || null, note: $('#mtNote').value.trim() || null, created_by: me, updated_at: new Date().toISOString() };
+  if (!/^\d\d:\d\d$/.test(row.time)) return $('#mtErr').textContent = '請選時間';
+  if (!row.place) return $('#mtErr').textContent = '請填集合地點';
+  $('#mtSubmit').disabled = true;
+  const res = mtEdit ? await sb.from('meets').update(row).eq('id', mtEdit) : await sb.from('meets').insert(row);
+  $('#mtSubmit').disabled = false;
+  if (res.error) return $('#mtErr').textContent = '儲存失敗：' + res.error.message;
+  toast(mtEdit ? '已修改集合時間' : '已新增集合時間'); resetMeetForm(); loadMeets();
+});
+$('#meetList').addEventListener('click', async e => {
+  const ed = e.target.closest('[data-mtedit]'), dl = e.target.closest('[data-mtdel]');
+  if (ed) {
+    const x = meets.find(r => r.id === ed.dataset.mtedit); if (!x) return;
+    mtEdit = x.id; $('#mtDay').value = String(x.day_index); $('#mtTime').value = x.time; $('#mtPlace').value = x.place; $('#mtMap').value = x.map_query || ''; $('#mtNote').value = x.note || '';
+    $('#mtTitle').textContent = '修改集合時間'; $('#mtSubmit').textContent = '儲存修改'; $('#mtCancel').classList.remove('hide');
+    $('#mtForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  if (dl) {
+    const x = meets.find(r => r.id === dl.dataset.mtdel); if (!x) return;
+    if (!await confirmBox(`確定刪除「${DAYS[x.day_index].date} ${x.time} ${x.place}」嗎？`)) return;
+    const { error } = await sb.from('meets').delete().eq('id', x.id);
+    if (error) return toast('刪除失敗'); toast('已刪除'); loadMeets();
+  }
+});
 
 // ===== 清單 =====
 let listKind = 'pack';
@@ -243,7 +327,7 @@ async function loadRate() {
   } catch (e) {}
   renderRate(); renderSettle();
 }
-function renderRate() { $('#rateLine').textContent = `匯率：1 台幣 ≈ ${rate.toFixed(3)} 泰銖（${rateSrc}）`; }
+function renderRate() { $('#rateLine').textContent = `匯率：1 台幣 ≈ ${rate.toFixed(3)} 泰銖（${rateSrc}）`; renderCalcRate(); renderOwe(); }
 const toTHB = (amt, cur) => cur === 'TWD' ? amt * rate : amt;
 
 // ===== 分帳 =====
@@ -255,20 +339,103 @@ function fmt(thb) {
 }
 function fmtCur(v, cur) { return (cur === 'TWD' ? 'NT$' : '฿') + (+v).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
 
+let settlements = []; let moneyLoaded = false;
 function initMoney() {
   renderMoneyForm();
   $$('[data-cur]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cur === dispCur));
-  if (moneyReady) { renderSettle(); renderExpenses(); return; }
-  moneyReady = true; loadRate();
+  startMoneyData(); renderSettle(); renderExpenses(); renderSettlements();
+}
+function startMoneyData() {
+  if (moneyReady) return; moneyReady = true; loadRate();
   if (!sb) { $('#expList').innerHTML = '<li class="err">連不上資料庫，請檢查網路後重新整理。</li>'; return; }
-  loadExpenses();
+  loadExpenses(); loadSettlements();
   sb.channel('exp').on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, loadExpenses).subscribe();
+  sb.channel('set').on('postgres_changes', { event: '*', schema: 'public', table: 'settlements' }, loadSettlements).subscribe();
 }
 async function loadExpenses() {
   const { data, error } = await sb.from('expenses').select('*').order('created_at', { ascending: false });
   if (error) { $('#expList').innerHTML = '<li class="err">讀取失敗，請重新整理。</li>'; return; }
-  expenses = data || []; renderExpenses(); renderSettle();
+  expenses = data || []; moneyLoaded = true; renderExpenses(); renderSettle(); renderOwe();
 }
+async function loadSettlements() {
+  const { data, error } = await sb.from('settlements').select('*').order('created_at', { ascending: false });
+  if (error) return;
+  settlements = data || []; renderSettlements(); renderSettle(); renderOwe();
+}
+// 計算每人差額（已扣掉已付款紀錄）與最少轉帳
+function computeMoney() {
+  const bal = Object.fromEntries(NAMES.map(n => [n, 0])); const paid = Object.fromEntries(NAMES.map(n => [n, 0]));
+  let total = 0;
+  for (const x of expenses) {
+    const a = toTHB(+x.amount, x.currency); total += a;
+    if (bal[x.payer] != null) { bal[x.payer] += a; paid[x.payer] += a; }
+    for (const [n, v] of Object.entries(x.shares || {})) if (bal[n] != null) bal[n] -= toTHB(+v, x.currency);
+  }
+  for (const s of settlements) { const a = toTHB(+s.amount, s.currency); if (bal[s.from_name] != null) bal[s.from_name] += a; if (bal[s.to_name] != null) bal[s.to_name] -= a; }
+  const cred = NAMES.filter(n => bal[n] > 0.5).map(n => ({ n, v: bal[n] })).sort((a, b) => b.v - a.v);
+  const debt = NAMES.filter(n => bal[n] < -0.5).map(n => ({ n, v: -bal[n] })).sort((a, b) => b.v - a.v);
+  const tx = []; let i = 0, j = 0;
+  while (i < debt.length && j < cred.length) {
+    const v = Math.min(debt[i].v, cred[j].v);
+    if (v > 0.5) tx.push([debt[i].n, cred[j].n, v]);
+    debt[i].v -= v; cred[j].v -= v;
+    if (debt[i].v < 0.5) i++; if (cred[j].v < 0.5) j++;
+  }
+  return { bal, paid, total, tx };
+}
+function renderOwe() {
+  const el = $('#oweCard'); if (!el) return;
+  if (!moneyLoaded) return;
+  const { tx } = computeMoney();
+  const mine = tx.filter(([a, b]) => a === me || b === me);
+  el.innerHTML = `<div class="row" style="justify-content:space-between"><h3>我的分帳</h3><a class="btn sm ghost" href="#money">看全部</a></div>` +
+    (!expenses.length ? '<p class="muted" style="margin:6px 0 0">還沒有帳目。</p>' :
+      mine.length ? `<ul class="owe">${mine.map(([a, b, v]) => a === me ? `<li class="pay"><span>要付給 ${esc(b)}</span><b>${fmt(v)}</b></li>` : `<li class="get"><span>${esc(a)} 要付你</span><b>${fmt(v)}</b></li>`).join('')}</ul>` : '<p style="margin:6px 0 0;font-weight:700">你目前不欠錢，也沒人欠你 🎉</p>');
+}
+function renderSettlements() {
+  const el = $('#setList'); if (!el) return;
+  if (!settlements.length) { el.innerHTML = '<li class="muted">還沒有付款紀錄。</li>'; return; }
+  el.innerHTML = settlements.map(s => { const t = new Date(s.created_at); return `<li><div class="top"><b>${esc(s.from_name)} → ${esc(s.to_name)}</b><span class="amt">${esc(fmtCur(s.amount, s.currency))}</span></div><div class="row" style="justify-content:space-between;margin-top:6px"><span class="meta">${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}${s.created_by ? `・${esc(s.created_by)} 按的` : ''}${s.note ? `・${esc(s.note)}` : ''}</span><span class="row"><button type="button" class="btn sm ghost" data-sedit="${esc(s.id)}">修改</button><button type="button" class="btn sm ghost" data-sdel="${esc(s.id)}">刪除</button></span></div></li>`; }).join('');
+}
+// 金額輸入框
+function amountBox(msg, value, cur) {
+  return new Promise(res => {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:80;background:rgba(20,8,24,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+    d.innerHTML = `<form class="card" style="max-width:360px;width:100%;margin:0"><p style="margin:0 0 10px;font-weight:700"></p><div class="row"><input type="number" inputmode="decimal" step="0.01" min="0" style="flex:2 1 140px"><select style="flex:1 1 90px"><option value="THB">泰銖</option><option value="TWD">台幣</option></select></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn ghost" data-a="0">取消</button><button type="submit" class="btn">確定</button></div></form>`;
+    d.querySelector('p').textContent = msg; const inp = d.querySelector('input'); const sel = d.querySelector('select');
+    inp.value = value; sel.value = cur;
+    const done = v => { d.remove(); res(v); };
+    d.querySelector('[data-a]').addEventListener('click', () => done(null));
+    d.addEventListener('click', e => { if (e.target === d) done(null); });
+    d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const v = +(+inp.value).toFixed(2); if (v > 0) done({ amount: v, currency: sel.value }); });
+    document.body.appendChild(d); inp.focus(); inp.select();
+  });
+}
+$('#settle').addEventListener('click', async e => {
+  const b = e.target.closest('[data-pay]'); if (!b) return;
+  const [from, to, v] = b.dataset.pay.split('|'); const thb = Math.round(+v);
+  const r = await amountBox(`${from} 已經付給 ${to} 多少？（可改成實際付的金額）`, dispCur === 'TWD' ? Math.round(thb / rate) : thb, dispCur);
+  if (!r) return;
+  const { error } = await sb.from('settlements').insert({ from_name: from, to_name: to, amount: r.amount, currency: r.currency, created_by: me });
+  if (error) return toast('記錄失敗：' + error.message);
+  toast(`已記下：${from} 付給 ${to}`); loadSettlements();
+});
+$('#setList').addEventListener('click', async e => {
+  const ed = e.target.closest('[data-sedit]'), dl = e.target.closest('[data-sdel]');
+  if (ed) {
+    const s = settlements.find(x => x.id === ed.dataset.sedit); if (!s) return;
+    const r = await amountBox(`修改 ${s.from_name} 付給 ${s.to_name} 的金額`, s.amount, s.currency); if (!r) return;
+    const { error } = await sb.from('settlements').update({ ...r, updated_at: new Date().toISOString() }).eq('id', s.id);
+    if (error) return toast('修改失敗'); toast('已修改'); loadSettlements();
+  }
+  if (dl) {
+    const s = settlements.find(x => x.id === dl.dataset.sdel); if (!s) return;
+    if (!await confirmBox(`確定刪除「${s.from_name} 付給 ${s.to_name}」這筆付款紀錄嗎？`)) return;
+    const { error } = await sb.from('settlements').delete().eq('id', s.id);
+    if (error) return toast('刪除失敗'); toast('已刪除'); loadSettlements();
+  }
+});
 function renderMoneyForm() {
   if ($('#ePayer').options.length) return;
   $('#ePayer').innerHTML = NAMES.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
@@ -363,29 +530,13 @@ $('#expList').addEventListener('click', async e => {
 function renderSettle() {
   if (!$('#settle')) return;
   if (!expenses.length) { $('#settle').innerHTML = '<p class="muted">還沒有帳目。</p>'; return; }
-  const bal = Object.fromEntries(NAMES.map(n => [n, 0])); const paid = Object.fromEntries(NAMES.map(n => [n, 0]));
-  let total = 0;
-  for (const x of expenses) {
-    const a = toTHB(+x.amount, x.currency); total += a;
-    if (bal[x.payer] != null) { bal[x.payer] += a; paid[x.payer] += a; }
-    for (const [n, v] of Object.entries(x.shares || {})) if (bal[n] != null) bal[n] -= toTHB(+v, x.currency);
-  }
+  const { bal, paid, total, tx } = computeMoney();
   const maxAbs = Math.max(1, ...Object.values(bal).map(Math.abs));
-  // 最少轉帳
-  const cred = NAMES.filter(n => bal[n] > 0.5).map(n => ({ n, v: bal[n] })).sort((a, b) => b.v - a.v);
-  const debt = NAMES.filter(n => bal[n] < -0.5).map(n => ({ n, v: -bal[n] })).sort((a, b) => b.v - a.v);
-  const tx = []; let i = 0, j = 0;
-  while (i < debt.length && j < cred.length) {
-    const v = Math.min(debt[i].v, cred[j].v);
-    if (v > 0.5) tx.push([debt[i].n, cred[j].n, v]);
-    debt[i].v -= v; cred[j].v -= v;
-    if (debt[i].v < 0.5) i++; if (cred[j].v < 0.5) j++;
-  }
   $('#settle').innerHTML = `<p style="margin:4px 0">總花費 <b>${fmt(total)}</b>・共 ${expenses.length} 筆</p>
     <div class="bal">${NAMES.map(n => { const v = bal[n]; const w = Math.abs(v) / maxAbs * 50; return `<div class="r"><b>${esc(n)}</b><div class="bar" title="付了 ${fmt(paid[n])}"><i class="${v >= 0 ? 'p' : 'n'}" style="width:${w}%"></i></div><span class="v" style="color:${v > 0.5 ? 'var(--green)' : v < -0.5 ? 'var(--red)' : 'var(--mute)'}">${v > 0.5 ? '收 ' : v < -0.5 ? '付 ' : ''}${fmt(Math.abs(v))}</span></div>`; }).join('')}</div>
     <h3 style="margin-top:16px">怎麼轉帳最快</h3>
-    ${tx.length ? `<ul class="xfer">${tx.map(([a, b, v]) => `<li><span>${esc(a)} → ${esc(b)}</span><b>${fmt(v)}</b></li>`).join('')}</ul>` : '<p class="muted">目前大家都結清了 🎉</p>'}
-    <p class="small muted" style="margin-top:8px">綠色是要收錢，紅色是要付錢。台幣帳目用上方匯率換算，金額四捨五入到整數。</p>`;
+    ${tx.length ? `<ul class="xfer">${tx.map(([a, b, v]) => `<li><span>${esc(a)} → ${esc(b)}</span><span class="r2"><b>${fmt(v)}</b><button type="button" class="btn sm yel" data-pay="${esc(a)}|${esc(b)}|${v}">已付款</button></span></li>`).join('')}</ul>` : '<p class="muted">目前大家都結清了 🎉</p>'}
+    <p class="small muted" style="margin-top:8px">綠色是要收錢，紅色是要付錢，已經扣掉「已付款紀錄」。台幣帳目用上方匯率換算，金額四捨五入到整數。</p>`;
 }
 
 // ===== 確認框 =====
@@ -527,6 +678,89 @@ $('#upInput').addEventListener('change', async e => {
   loadPhotos();
 });
 
+// ===== 給司機看 =====
+// [中文名, 泰文名, 泰文地址或區域, 英文名, 地圖查詢]
+const PLACES = [
+  ['飯店 Royal View Resort', 'รอยัล วิว รีสอร์ท รางน้ำ', '27/3 ซอยราชวิถี 3 ถนนรางน้ำ แขวงถนนพญาไท เขตราชเทวี กรุงเทพฯ 10400', 'Royal View Resort Rang Nam, 27/3 Soi Rajawithi 3, Rangnam Rd', 'Royal View Resort Rang Nam Bangkok'],
+  ['素萬那普機場', 'ท่าอากาศยานสุวรรณภูมิ', 'สนามบินสุวรรณภูมิ', 'Suvarnabhumi Airport (BKK)', 'Suvarnabhumi Airport'],
+  ['Here Hai 蟹肉炒飯', 'ร้านเฮียให้', 'ถนนเอกมัย', 'Here Hai, Ekkamai', 'Here Hai Bangkok'],
+  ['Asiatique 河濱夜市', 'เอเชียทีค เดอะ ริเวอร์ฟร้อนท์', 'ถนนเจริญกรุง', 'Asiatique The Riverfront', 'Asiatique The Riverfront'],
+  ['Calypso 人妖秀', 'คาลิปโซ่ คาบาเร่ต์ ที่เอเชียทีค', 'เอเชียทีค เดอะ ริเวอร์ฟร้อนท์', 'Calypso Cabaret, Asiatique', 'Calypso Cabaret Asiatique'],
+  ['ICONSIAM', 'ไอคอนสยาม', 'ถนนเจริญนคร คลองสาน', 'ICONSIAM', 'ICONSIAM'],
+  ['鄭王廟', 'วัดอรุณราชวราราม', 'วัดอรุณ', 'Wat Arun', 'Wat Arun'],
+  ['Tungchae Oyster Bar', 'ตุ้งแช่ ออยสเตอร์บาร์', '28 ถนนแปลงนาม สัมพันธวงศ์', 'Tungchae Oyster Bar, 28 Plang Nam Rd', 'Tungchae Oyster bar Yaowarat'],
+  ['耀華力路（中國城）', 'ถนนเยาวราช', 'ไชน่าทาวน์', 'Yaowarat Road (Chinatown)', 'Yaowarat Road Bangkok'],
+  ['Aether BKK（Dusit Central Park）', 'ดุสิต เซ็นทรัล พาร์ค', 'ถนนพระราม 4 สีลม', 'AETHER BKK, Dusit Central Park', 'AETHER BKK Dusit Central Park'],
+  ['考山路', 'ถนนข้าวสาร', 'บางลำพู', 'Khao San Road', 'Khao San Road'],
+  ['恰圖恰週末市集', 'ตลาดนัดจตุจักร', 'จตุจักร', 'Chatuchak Weekend Market', 'Chatuchak Weekend Market'],
+  ['Tofu Skin Care', 'ร้าน Tofu Skincare', 'ถนนเพชรบุรี ราชเทวี', 'Tofu Skincare, Phetchaburi Rd', 'Tofu Skincare Semi Emporium Bangkok'],
+  ['TopKart 卡丁車', 'ท็อปคาร์ท โกคาร์ท', 'ถนนเพชรบุรี มักกะสัน', 'TopKart Bangkok, Makkasan', 'TopKart Bangkok'],
+  ['Big C 拉差當悅', 'บิ๊กซี ราชดำริ', 'ถนนราชดำริ', 'Big C Ratchadamri', 'Big C Supercenter Ratchadamri']
+];
+function renderDriverList() {
+  $('#drvList').innerHTML = PLACES.map((p, i) => `<li><span><b>${esc(p[0])}</b><br><span class="small muted">${esc(p[1])}</span></span><button type="button" class="btn sm yel" data-drv="${i}">放大給司機看</button></li>`).join('');
+}
+function openDriver(p) {
+  $('#drvTh').textContent = p[1]; $('#drvAddr').textContent = p[2]; $('#drvEn').textContent = p[3]; $('#drvMap').href = map(p[4]);
+  $('#drvCard').classList.remove('hide');
+}
+$('#drvList').addEventListener('click', e => { const b = e.target.closest('[data-drv]'); if (b) openDriver(PLACES[+b.dataset.drv]); });
+$('#drvClose').addEventListener('click', () => $('#drvCard').classList.add('hide'));
+const placeByQuery = q => PLACES.find(p => p[4] === q);
+
+// ===== 投票 =====
+let polls = [], votes = [], pollReady = false;
+function optRow(v = '') { const d = document.createElement('input'); d.type = 'text'; d.maxLength = 40; d.placeholder = '選項'; d.value = v; return d; }
+function resetPollForm() { $('#pollForm').reset(); $('#pOpts').innerHTML = ''; $('#pOpts').append(optRow(), optRow()); $('#pErr').textContent = ''; }
+function initPolls() {
+  if (!$('#pOpts').children.length) resetPollForm();
+  if (pollReady) return renderPolls(); pollReady = true;
+  if (!sb) { $('#pollList').innerHTML = '<p class="err">連不上資料庫。</p>'; return; }
+  loadPolls();
+  sb.channel('poll').on('postgres_changes', { event: '*', schema: 'public', table: 'polls' }, loadPolls).subscribe();
+  sb.channel('vote').on('postgres_changes', { event: '*', schema: 'public', table: 'votes' }, loadPolls).subscribe();
+}
+async function loadPolls() {
+  const [p, v] = await Promise.all([sb.from('polls').select('*').order('created_at', { ascending: false }), sb.from('votes').select('*')]);
+  if (p.error || v.error) { $('#pollList').innerHTML = '<p class="err">讀取失敗，請重新整理。</p>'; return; }
+  polls = p.data || []; votes = v.data || []; renderPolls();
+}
+function renderPolls() {
+  if (!polls.length) { $('#pollList').innerHTML = '<p class="muted" style="text-align:center">還沒有投票，發起第一個吧！</p>'; return; }
+  $('#pollList').innerHTML = polls.map(p => {
+    const vs = votes.filter(v => v.poll_id === p.id); const my = vs.find(v => v.voter === me);
+    const counts = p.options.map((_, k) => vs.filter(v => v.option_index === k));
+    const top = Math.max(0, ...counts.map(c => c.length));
+    return `<div class="card poll"><div class="row" style="justify-content:space-between"><h3>${esc(p.question)}</h3>${p.closed ? '<span class="sticker">已結束</span>' : ''}</div>
+      <p class="small muted" style="margin:4px 0 0">${esc(p.created_by || '')} 發起・${vs.length} / ${NAMES.length} 人投了${my ? '' : '・你還沒投'}</p>
+      ${p.options.map((o, k) => { const n = counts[k].length; const pct = vs.length ? n / vs.length * 100 : 0; return `<button type="button" class="opt ${my && my.option_index === k ? 'mine' : ''}" data-vote="${esc(p.id)}|${k}" ${p.closed ? 'disabled' : ''}><i style="width:${pct}%"></i><span><span>${n === top && n > 0 ? '👑 ' : ''}${esc(o)}</span><span>${n} 票</span></span>${n ? `<small>${counts[k].map(v => esc(v.voter)).join('、')}</small>` : ''}</button>`; }).join('')}
+      <div class="row" style="margin-top:10px"><button type="button" class="btn sm ghost" data-pclose="${esc(p.id)}">${p.closed ? '重新開放' : '結束投票'}</button><button type="button" class="btn sm ghost" data-pdel="${esc(p.id)}">刪除</button></div></div>`;
+  }).join('');
+}
+$('#pAdd').addEventListener('click', () => { if ($('#pOpts').children.length < 8) $('#pOpts').append(optRow()); });
+$('#pollForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('#pErr').textContent = '';
+  const question = $('#pQ').value.trim(); const options = $$('#pOpts input').map(i => i.value.trim()).filter(Boolean);
+  if (!question) return $('#pErr').textContent = '請填問題';
+  if (options.length < 2) return $('#pErr').textContent = '至少要 2 個選項';
+  $('#pSubmit').disabled = true;
+  const { error } = await sb.from('polls').insert({ question, options, created_by: me });
+  $('#pSubmit').disabled = false;
+  if (error) return $('#pErr').textContent = '發起失敗：' + error.message;
+  toast('投票已發起'); resetPollForm(); loadPolls();
+});
+$('#pollList').addEventListener('click', async e => {
+  const v = e.target.closest('[data-vote]'), c = e.target.closest('[data-pclose]'), d = e.target.closest('[data-pdel]');
+  if (v) {
+    if (!me) return showLogin();
+    const [id, k] = v.dataset.vote.split('|'); const mine = votes.find(x => x.poll_id === id && x.voter === me);
+    const res = mine && mine.option_index === +k ? await sb.from('votes').delete().eq('poll_id', id).eq('voter', me) : await sb.from('votes').upsert({ poll_id: id, voter: me, option_index: +k });
+    if (res.error) return toast('投票失敗'); loadPolls();
+  }
+  if (c) { const p = polls.find(x => x.id === c.dataset.pclose); await sb.from('polls').update({ closed: !p.closed }).eq('id', p.id); loadPolls(); }
+  if (d) { const p = polls.find(x => x.id === d.dataset.pdel); if (!await confirmBox(`確定刪除投票「${p.question}」嗎？`)) return; await sb.from('polls').delete().eq('id', p.id); toast('已刪除'); loadPolls(); }
+});
+
 // ===== 資訊 =====
 $('#thaiTbl').innerHTML = THAI.map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="muted">${esc(r[2])}</td></tr>`).join('');
 $('#copyAddr').addEventListener('click', async () => {
@@ -536,5 +770,6 @@ $('#copyAddr').addEventListener('click', async () => {
 // ===== 啟動 =====
 renderDayTabs(); renderDay(); renderMe();
 if (!me) showLogin();
+startMoneyData(); initMeet();
 route();
 })();

@@ -83,7 +83,24 @@ header.top b{font-size:20px;font-weight:900}
 .quick a span{font-weight:500;font-size:13px;color:var(--mute)}
 </style>
 <img class="hero-img" src="img/cover.jpg" alt="泰素交麻妓封面" width="1600" height="900">
+<style>
+.nextmeet{display:block;text-decoration:none;background:var(--yellow)}
+.nextmeet .tm{font-size:40px;font-weight:900;line-height:1.05}
+.nextmeet .left{font-weight:900;color:var(--red)}
+.wx{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px}
+.wx div{border:2px solid var(--ink);border-radius:16px;padding:10px 12px;background:#f3f7ff}
+.wx b{display:block;font-size:15px}
+.wx .t{font-size:26px;font-weight:900}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:end;margin-top:8px}
+.calc span{font-size:22px;font-weight:900;padding-bottom:8px}
+.calc input{font-size:20px;font-weight:700}
+</style>
 <div class="card count" id="countCard"></div>
+<a class="card nextmeet" id="meetCard" href="#meet"><div class="sticker" style="background:#fff">下次集合</div><p class="muted" style="margin:8px 0 0">載入中…</p></a>
+<div class="card" id="oweCard"><h3>我的分帳</h3><p class="muted" style="margin:6px 0 0">載入中…</p></div>
+<div class="card" id="wxCard"><h3 id="wxTitle">天氣</h3><div class="wx" id="wxBox"><p class="muted">載入中…</p></div><p class="small" id="wxTip" style="margin:8px 0 0"></p></div>
+<div class="card"><h3>匯率小計算機</h3><p class="status" id="calcRate" style="margin:2px 0 0"></p>
+<div class="calc"><div><label class="fld" for="cTHB" style="margin-top:4px">泰銖 ฿</label><input type="number" id="cTHB" inputmode="decimal" placeholder="100"></div><span>=</span><div><label class="fld" for="cTWD" style="margin-top:4px">台幣 NT$</label><input type="number" id="cTWD" inputmode="decimal" placeholder="97"></div></div></div>
 <div class="card" id="nowCard"></div>
 <div class="quick">
 <a href="#plan">每日行程<span>圖＋文字＋地圖</span></a>
@@ -91,9 +108,52 @@ header.top b{font-size:20px;font-weight:900}
 <a href="#money">分帳<span>誰欠誰多少</span></a>
 <a href="#photos">回憶照片<span>大家一起上傳</span></a>
 <a href="#list">行李／必吃<span>自己打勾</span></a>
+<a href="#vote">投票<span>大家一起決定</span></a>
+<a href="#driver">給司機看<span>泰文地名放大</span></a>
 <a href="#info">緊急資訊<span>電話、泰語</span></a>
 </div>
 </section>
+
+<!-- 投票 -->
+<section data-view="vote" class="hide">
+<style>
+.poll h3{font-size:19px}
+.opt{display:block;width:100%;text-align:left;position:relative;overflow:hidden;border:2px solid var(--ink);border-radius:14px;background:#fff;min-height:50px;padding:10px 14px;margin-top:8px;font-weight:700}
+.opt i{position:absolute;left:0;top:0;bottom:0;background:var(--pink2);z-index:0}
+.opt span{position:relative;z-index:1;display:flex;justify-content:space-between;gap:8px}
+.opt.mine{border-color:var(--pink);box-shadow:0 0 0 2px var(--pink)}
+.opt small{display:block;position:relative;z-index:1;font-weight:500;color:var(--mute);font-size:13px}
+.optin{display:grid;gap:8px}
+</style>
+<div class="sec-title"><h2>投票</h2></div>
+<div class="card">
+<h3>發起投票</h3>
+<form id="pollForm" autocomplete="off">
+<label class="fld" for="pQ">問題</label>
+<input type="text" id="pQ" maxlength="100" placeholder="例如：Day 1 晚上去酒吧還是回飯店？" required>
+<span class="fld">選項（至少 2 個）</span>
+<div class="optin" id="pOpts"></div>
+<div class="row" style="margin-top:8px"><button type="button" class="btn sm ghost" id="pAdd">＋ 加選項</button></div>
+<p class="err" id="pErr" role="alert"></p>
+<button type="submit" class="btn" id="pSubmit">發起</button>
+</form>
+</div>
+<div id="pollList"><p class="muted">載入中…</p></div>
+</section>
+
+<!-- 給司機看 -->
+<section data-view="driver" class="hide">
+<div class="sec-title"><h2>給司機看</h2></div>
+<p class="small" style="margin:-4px 0 12px">點地點會放大泰文，直接把手機拿給司機看。</p>
+<div class="card"><ul class="tel" id="drvList"></ul></div>
+</section>
+<div id="drvCard" class="hide" role="dialog" aria-label="給司機看的卡片" style="position:fixed;inset:0;z-index:65;background:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px">
+<p style="font-size:20px;margin:0 0 8px">ช่วยไปส่งที่นี่หน่อย</p>
+<div id="drvTh" style="font-size:44px;font-weight:900;line-height:1.25;overflow-wrap:anywhere"></div>
+<div id="drvAddr" style="font-size:22px;margin-top:10px;overflow-wrap:anywhere"></div>
+<div id="drvEn" style="font-size:18px;color:var(--mute);margin-top:12px"></div>
+<div class="row" style="margin-top:22px;justify-content:center"><a class="btn yel" id="drvMap" target="_blank" rel="noopener">打開地圖</a><button type="button" class="btn ghost" id="drvClose">關閉</button></div>
+</div>
 
 <!-- 行程 -->
 <section data-view="plan" class="hide">
@@ -131,7 +191,24 @@ header.top b{font-size:20px;font-weight:900}
 .meet li.past{opacity:.45}
 </style>
 <div class="sec-title"><h2>集合時間</h2></div>
-<div class="card"><ul class="meet" id="meetList"></ul></div>
+<div class="card"><ul class="meet" id="meetList"><li class="muted">載入中…</li></ul></div>
+<div class="card">
+<div class="row" style="justify-content:space-between"><h3 id="mtTitle">新增集合時間</h3><button type="button" class="btn sm ghost hide" id="mtCancel">取消修改</button></div>
+<form id="mtForm" autocomplete="off">
+<div class="row" style="align-items:flex-end">
+<div style="flex:1 1 150px"><label class="fld" for="mtDay">日期</label><select id="mtDay"></select></div>
+<div style="flex:1 1 120px"><label class="fld" for="mtTime">時間</label><input type="time" id="mtTime" required style="width:100%;min-height:44px;border:2px solid var(--ink);border-radius:14px;padding:8px 12px;font-size:16px;background:#fff"></div>
+</div>
+<label class="fld" for="mtPlace">集合地點</label>
+<input type="text" id="mtPlace" maxlength="80" placeholder="例如：飯店大廳" required>
+<label class="fld" for="mtMap">Google 地圖搜尋字（可不填，不填就用地點名稱）</label>
+<input type="text" id="mtMap" maxlength="120" placeholder="例如：Royal View Resort Rang Nam Bangkok">
+<label class="fld" for="mtNote">備註（可不填）</label>
+<input type="text" id="mtNote" maxlength="120" placeholder="例如：記得帶護照">
+<p class="err" id="mtErr" role="alert"></p>
+<button type="submit" class="btn" id="mtSubmit">新增</button>
+</form>
+</div>
 </section>
 
 <!-- 分帳 -->
@@ -151,6 +228,11 @@ header.top b{font-size:20px;font-weight:900}
 .xfer{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
 .xfer li{display:flex;justify-content:space-between;gap:8px;align-items:center;background:#fffafc;border:2px solid var(--ink);border-radius:14px;padding:10px 14px;font-weight:700}
 .xfer li b{font-size:18px;color:var(--pink)}
+.xfer li .r2{display:flex;align-items:center;gap:8px}
+.owe{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.owe li{display:flex;justify-content:space-between;align-items:center;gap:8px;border:2px solid var(--ink);border-radius:14px;padding:10px 14px;font-weight:700}
+.owe li.pay{background:#ffe8ec}.owe li.get{background:#e6f8ee}
+.owe li b{font-size:20px}
 .who{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .who label{display:flex;align-items:center;gap:6px;min-height:44px;border:2px solid var(--ink);border-radius:12px;padding:4px 10px;background:#fff;font-weight:700}
 .who input{width:20px;height:20px;accent-color:var(--pink)}
@@ -196,7 +278,8 @@ header.top b{font-size:20px;font-weight:900}
 <button type="submit" class="btn" id="eSubmit">記一筆</button>
 </form>
 </div>
-<div class="card"><h3>帳目</h3><ul class="exp" id="expList"><li class="muted">載入中…</li></ul></div>
+<div class="card"><h3>帳目</h3><p class="small muted" style="margin:2px 0 6px">每一筆都可以按「修改」改金額、付款人或分的人。</p><ul class="exp" id="expList"><li class="muted">載入中…</li></ul></div>
+<div class="card"><h3>已付款紀錄</h3><p class="small muted" style="margin:2px 0 6px">在上面「怎麼轉帳最快」按「已付款」就會記在這裡，記錯可以修改或刪除。</p><ul class="exp" id="setList"><li class="muted">還沒有付款紀錄。</li></ul></div>
 </section>
 
 <!-- 清單 -->
@@ -329,6 +412,8 @@ header.top b{font-size:20px;font-weight:900}
 <a href="#meet">集合時間<span>每天在哪集合</span></a>
 <a href="#list">行李／必吃<span>自己打勾</span></a>
 <a href="#memo">備忘錄<span>大家都能寫</span></a>
+<a href="#vote">投票<span>大家一起決定</span></a>
+<a href="#driver">給司機看<span>泰文地名放大</span></a>
 <a href="#info">緊急資訊<span>電話、地址、泰語</span></a>
 </div>
 </section>
