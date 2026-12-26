@@ -9,7 +9,7 @@ const TRIP_START = [2027, 0, 13]; // 2027-01-13
 const TRIP_DAYS = 5;
 const GROUP_A = ['宇廷', '凡皜']; // A 組搭 BR211，其他人是 B 組搭 BR201
 const myGroup = () => me ? (GROUP_A.includes(me) ? 'A' : 'B') : null;
-const groupOf = text => { const m = /^([AB]) ?組/.exec(text || ''); return m ? m[1] : null; };
+const groupOf = text => { if ((text || '').includes('全員')) return null; const m = /^([AB]) ?組/.exec(text || ''); return m ? m[1] : null; };
 const ADMIN = '宇廷'; // 只有這個人可以新增、修改、刪除集合時間
 
 const $ = (s, el = document) => el.querySelector(s);
