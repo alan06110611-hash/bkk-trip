@@ -7,6 +7,9 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const NAMES = ['宇廷', '凡皜', '小琪', '宥憲', '茹茹', '姐', '姊友'];
 const TRIP_START = [2027, 0, 13]; // 2027-01-13
 const TRIP_DAYS = 5;
+const GROUP_A = ['宇廷', '凡皜']; // A 組搭 BR211，其他人是 B 組搭 BR201
+const myGroup = () => me ? (GROUP_A.includes(me) ? 'A' : 'B') : null;
+const groupOf = text => { const m = /^([AB]) ?組/.exec(text || ''); return m ? m[1] : null; };
 const ADMIN = '宇廷'; // 只有這個人可以新增、修改、刪除集合時間
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -142,7 +145,7 @@ function renderNextMeet() {
   if (!meets.length) { el.innerHTML = '<div class="sticker" style="background:#fff">下次集合</div><p class="muted" style="margin:8px 0 0">' + (meetReady ? '還沒有集合時間，點這裡新增' : '載入中…') + '</p>'; return; }
   const now = new Date();
   const at = x => { const d = tripDate(x.day_index); d.setHours(+x.time.slice(0, 2), +x.time.slice(3, 5), 0, 0); return d; };
-  const next = meets.map(x => ({ x, t: at(x) })).filter(o => o.t > now).sort((a, b) => a.t - b.t)[0];
+  const next = meets.filter(x => !groupOf(x.place) || !myGroup() || groupOf(x.place) === myGroup()).map(x => ({ x, t: at(x) })).filter(o => o.t > now).sort((a, b) => a.t - b.t)[0];
   if (!next) { el.innerHTML = '<div class="sticker" style="background:#fff">下次集合</div><p style="margin:8px 0 0;font-weight:700">集合都結束了，辛苦大家 🎉</p>'; return; }
   const mins = Math.round((next.t - now) / 60000);
   const left = mins >= 1440 ? `還有 ${Math.floor(mins / 1440)} 天 ${Math.floor(mins % 1440 / 60)} 小時` : mins >= 60 ? `還有 ${Math.floor(mins / 60)} 小時 ${mins % 60} 分鐘` : `還有 ${mins} 分鐘`;
@@ -218,7 +221,8 @@ function renderDay() {
     `<div class="dayhead"><div class="sticker">${esc(d.d)}・${esc(d.date)}</div><h2 style="margin-top:8px">${esc(d.title)}</h2></div>
     <ol class="tl">${d.items.map(it => {
       const past = isToday && toMin(it[0]) != null && toMin(it[0]) < m - 60;
-      return `<li class="${it[4] ? 'hi' : ''}" style="${past ? 'opacity:.5' : ''}"><div class="t">${esc(it[0])}</div><div>${it[3] ? `<a class="place" href="${map(it[3])}" target="_blank" rel="noopener">${esc(it[1])}</a>` : `<b>${esc(it[1])}</b>`}${it[2] ? `<span class="note">${esc(it[2])}</span>` : ''}${placeByQuery(it[3]) ? `<button type="button" class="btn sm ghost" style="margin-top:6px" data-drvq="${esc(it[3])}">🚕 給司機看</button>` : ''}${it[5] ? `<div class="opts">${it[5].map(o => `<a href="${map(o[1])}" target="_blank" rel="noopener">${esc(o[0])} 📍</a>`).join('')}<span class="small muted" style="align-self:center">或飯店早餐</span></div>` : ''}</div></li>`;
+      const g = groupOf(it[1]); const other = g && myGroup() && g !== myGroup();
+      return `<li class="${it[4] || (g && g === myGroup()) ? 'hi' : ''}" style="${past || other ? 'opacity:.5' : ''}"><div class="t">${esc(it[0])}</div><div>${it[3] ? `<a class="place" href="${map(it[3])}" target="_blank" rel="noopener">${esc(it[1])}</a>` : `<b>${esc(it[1])}</b>`}${it[2] ? `<span class="note">${esc(it[2])}</span>` : ''}${placeByQuery(it[3]) ? `<button type="button" class="btn sm ghost" style="margin-top:6px" data-drvq="${esc(it[3])}">🚕 給司機看</button>` : ''}${it[5] ? `<div class="opts">${it[5].map(o => `<a href="${map(o[1])}" target="_blank" rel="noopener">${esc(o[0])} 📍</a>`).join('')}<span class="small muted" style="align-self:center">或飯店早餐</span></div>` : ''}</div></li>`;
     }).join('')}</ol>`;
 }
 $('#dayTabs').addEventListener('click', e => {
@@ -251,7 +255,8 @@ function renderMeet() {
   const i = tripIndex(), m = nowMin();
   $('#meetList').innerHTML = meets.map(x => {
     const past = x.day_index < i || (x.day_index === i && toMin(x.time) < m - 30);
-    return `<li class="${past ? 'past' : ''}"><div><div class="d">${esc(DAYS[x.day_index].date)}</div><div class="tm">${esc(x.time)}</div></div><div style="align-self:center"><a class="place" style="font-weight:900;font-size:17px;text-decoration:none;border-bottom:2px dashed var(--pink)" href="${map(x.map_query || x.place)}" target="_blank" rel="noopener">${esc(x.place)} 📍</a>${x.note ? `<span class="muted small" style="display:block">${esc(x.note)}</span>` : ''}${me === ADMIN ? `<div class="row" style="margin-top:6px"><button type="button" class="btn sm ghost" data-mtedit="${esc(x.id)}">修改</button><button type="button" class="btn sm ghost" data-mtdel="${esc(x.id)}">刪除</button></div>` : ''}</div></li>`;
+    const g = groupOf(x.place); const other = g && myGroup() && g !== myGroup();
+    return `<li class="${past || other ? 'past' : ''}"><div><div class="d">${esc(DAYS[x.day_index].date)}</div><div class="tm">${esc(x.time)}</div></div><div style="align-self:center"><a class="place" style="font-weight:900;font-size:17px;text-decoration:none;border-bottom:2px dashed var(--pink)" href="${map(x.map_query || x.place)}" target="_blank" rel="noopener">${esc(x.place)} 📍</a>${groupOf(x.place) && groupOf(x.place) === myGroup() ? ' <span class="sticker" style="font-size:12px">你的組</span>' : ''}${x.note ? `<span class="muted small" style="display:block">${esc(x.note)}</span>` : ''}${me === ADMIN ? `<div class="row" style="margin-top:6px"><button type="button" class="btn sm ghost" data-mtedit="${esc(x.id)}">修改</button><button type="button" class="btn sm ghost" data-mtdel="${esc(x.id)}">刪除</button></div>` : ''}</div></li>`;
   }).join('');
 }
 function resetMeetForm() {
