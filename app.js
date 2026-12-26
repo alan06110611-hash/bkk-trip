@@ -71,7 +71,7 @@ const DAYS = [
     ['18:30', '螢火蟲遊船', '1 月螢火蟲比較少，夜市本身也好逛', 'Amphawa Floating Market'],
     ['19:30', '回曼谷', '約 21:00 到飯店', 'Royal View Resort Rang Nam Bangkok'],
     ['21:30', '考山路', '喝酒、吃宵夜', 'Khao San Road']]},
-  { d: 'Day 5', date: '1/17（日）', title: '購物日＋回程', imgs: ['day5'], items: [
+  { d: 'Day 5', date: '1/17（日）', title: '購物日＋回程', imgs: ['b5'], items: [
     ['10:00', '退房，行李寄放飯店', '', 'Royal View Resort Rang Nam Bangkok', 1],
     ['10:30', '恰圖恰週末市集', '紀念品、衣服、小物', 'Chatuchak Weekend Market'],
     ['14:00', 'Tofu Skin Care', '美妝掃貨，對面是水門市場', 'Tofu Skincare Semi Emporium Bangkok'],
