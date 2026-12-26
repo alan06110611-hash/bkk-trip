@@ -46,7 +46,7 @@ const DAYS = [
     ['18:00', '包車直接送到 Asiatique', '不回飯店', 'Asiatique The Riverfront'],
     ['19:30', 'Asiatique 吃晚餐', '', 'Asiatique The Riverfront'],
     ['21:00', 'Calypso 人妖秀', '約 50 分鐘，結束後叫 Grab 回飯店', 'Calypso Cabaret Asiatique', 1]]},
-  { d: 'Day 3', date: '1/15（五）', title: 'ICONSIAM＋鄭王廟＋中國城＋高空酒吧', imgs: ['day3'], items: [
+  { d: 'Day 3', date: '1/15（五）', title: 'ICONSIAM＋鄭王廟＋中國城＋高空酒吧', imgs: ['b3'], items: [
     ['上午', '睡飽，各自吃早餐', '飯店附近推薦：', '', 0, [
       ['Double U Coffee', 'Double U Coffee and Bakery Rang Nam'],
       ['Ban King 泰式早餐', 'Ban King Breakfast Ratchawithi'],
