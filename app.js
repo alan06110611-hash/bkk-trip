@@ -872,6 +872,7 @@ $('#copyAddr').addEventListener('click', async () => {
 
 // ===== 啟動 =====
 renderDayTabs(); renderDay(); renderMe();
+if (me && !NAMES.includes(me)) { me = null; store.set('trip-me', null); }
 if (!me) showLogin();
 startMoneyData(); initMeet(); initRooms();
 route();
