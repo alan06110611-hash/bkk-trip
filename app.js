@@ -7,6 +7,7 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const NAMES = ['宇廷', '凡皜', '小琪', '宥憲', '茹茹', '姐', '姊友'];
 const TRIP_START = [2027, 0, 13]; // 2027-01-13
 const TRIP_DAYS = 5;
+const ADMIN = '宇廷'; // 只有這個人可以新增、修改、刪除集合時間
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -244,11 +245,13 @@ async function loadMeets() {
   meets = data || []; renderMeet(); renderNextMeet();
 }
 function renderMeet() {
+  $('#mtCard').classList.toggle('hide', me !== ADMIN);
+  $('#mtAdminNote').textContent = me === ADMIN ? '' : `集合時間由 ${ADMIN} 統一管理，要改請找 ${ADMIN}。`;
   if (!meets.length) { $('#meetList').innerHTML = '<li class="muted">還沒有集合時間，從下面新增。</li>'; return; }
   const i = tripIndex(), m = nowMin();
   $('#meetList').innerHTML = meets.map(x => {
     const past = x.day_index < i || (x.day_index === i && toMin(x.time) < m - 30);
-    return `<li class="${past ? 'past' : ''}"><div><div class="d">${esc(DAYS[x.day_index].date)}</div><div class="tm">${esc(x.time)}</div></div><div style="align-self:center"><a class="place" style="font-weight:900;font-size:17px;text-decoration:none;border-bottom:2px dashed var(--pink)" href="${map(x.map_query || x.place)}" target="_blank" rel="noopener">${esc(x.place)} 📍</a>${x.note ? `<span class="muted small" style="display:block">${esc(x.note)}</span>` : ''}<div class="row" style="margin-top:6px"><button type="button" class="btn sm ghost" data-mtedit="${esc(x.id)}">修改</button><button type="button" class="btn sm ghost" data-mtdel="${esc(x.id)}">刪除</button></div></div></li>`;
+    return `<li class="${past ? 'past' : ''}"><div><div class="d">${esc(DAYS[x.day_index].date)}</div><div class="tm">${esc(x.time)}</div></div><div style="align-self:center"><a class="place" style="font-weight:900;font-size:17px;text-decoration:none;border-bottom:2px dashed var(--pink)" href="${map(x.map_query || x.place)}" target="_blank" rel="noopener">${esc(x.place)} 📍</a>${x.note ? `<span class="muted small" style="display:block">${esc(x.note)}</span>` : ''}${me === ADMIN ? `<div class="row" style="margin-top:6px"><button type="button" class="btn sm ghost" data-mtedit="${esc(x.id)}">修改</button><button type="button" class="btn sm ghost" data-mtdel="${esc(x.id)}">刪除</button></div>` : ''}</div></li>`;
   }).join('');
 }
 function resetMeetForm() {
@@ -257,7 +260,7 @@ function resetMeetForm() {
 }
 $('#mtCancel').addEventListener('click', resetMeetForm);
 $('#mtForm').addEventListener('submit', async e => {
-  e.preventDefault(); $('#mtErr').textContent = '';
+  e.preventDefault(); if (me !== ADMIN) return; $('#mtErr').textContent = '';
   const row = { day_index: +$('#mtDay').value, time: $('#mtTime').value.slice(0, 5), place: $('#mtPlace').value.trim(), map_query: $('#mtMap').value.trim() || null, note: $('#mtNote').value.trim() || null, created_by: me, updated_at: new Date().toISOString() };
   if (!/^\d\d:\d\d$/.test(row.time)) return $('#mtErr').textContent = '請選時間';
   if (!row.place) return $('#mtErr').textContent = '請填集合地點';
