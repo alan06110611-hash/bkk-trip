@@ -4,7 +4,7 @@
 // ===== 設定 =====
 const SUPABASE_URL = 'https://onptnjqmpfkkfotkucpc.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9ucHRuanFtcGZra2ZvdGt1Y3BjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyNjE4MDEsImV4cCI6MjExMzgzNzgwMX0.dzKROKmF4nCiizsz91o_XEMHvlzhT-6ZNKGnSAhA2Go';
-const NAMES = ['宇廷', '凡皜', '小琪', '宥憲', '茹茹', '姐', '姊友'];
+const NAMES = ['宇廷', '凡皜', '小琪', '宥憲', '如如', '姐', '姊友'];
 const TRIP_START = [2027, 0, 13]; // 2027-01-13
 const TRIP_DAYS = 5;
 const GROUP_A = ['宇廷', '凡皜']; // A 組搭 BR211，其他人是 B 組搭 BR201
