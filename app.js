@@ -121,11 +121,11 @@ $('#meBtn').addEventListener('click', showLogin);
 function renderMe() { $('#meBtn').textContent = me ? `我是 ${me}・切換` : '選擇身分'; }
 
 // ===== 路由 =====
-const VIEWS = ['home', 'plan', 'meet', 'money', 'list', 'memo', 'photos', 'info', 'more', 'vote', 'driver'];
+const VIEWS = ['home', 'plan', 'meet', 'money', 'list', 'memo', 'photos', 'info', 'more', 'vote', 'driver', 'rooms'];
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
   $$('[data-view]').forEach(s => s.classList.toggle('hide', s.dataset.view !== v));
-  const navKey = ['meet', 'list', 'memo', 'info', 'vote', 'driver'].includes(v) ? 'more' : v;
+  const navKey = ['meet', 'list', 'memo', 'info', 'vote', 'driver', 'rooms'].includes(v) ? 'more' : v;
   $$('nav.bottom a').forEach(a => { if (a.dataset.nav === navKey) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   window.scrollTo(0, 0);
   if (v === 'home') renderHome();
@@ -136,6 +136,7 @@ function route() {
   if (v === 'list') renderList();
   if (v === 'vote') initPolls();
   if (v === 'driver') renderDriverList();
+  if (v === 'rooms') { initRooms(); }
 }
 addEventListener('hashchange', route);
 
@@ -186,7 +187,7 @@ $('#cTWD').addEventListener('input', () => { const v = +$('#cTWD').value; $('#cT
 
 // ===== 首頁 =====
 function renderHome() {
-  renderNextMeet(); renderOwe(); loadWeather(); renderCalcRate();
+  renderNextMeet(); renderOwe(); loadWeather(); renderCalcRate(); renderMyRoom();
   const i = tripIndex();
   const c = $('#countCard');
   if (i < 0) c.innerHTML = `<div class="sticker">出發倒數</div><div class="big" style="margin-top:10px">${-i}</div><div style="font-weight:900;font-size:20px">天</div><p class="muted small" style="margin:6px 0 0">2027 年 1 月 13 日（三）出發</p>`;
@@ -594,7 +595,9 @@ $('#memoList').addEventListener('click', async e => {
 });
 
 // ===== 回憶照片 =====
-let photos = []; let phReady = false; let selecting = false; const sel = new Set(); let lbItem = null;
+let photos = []; let phReady = false; let selecting = false; const sel = new Set(); let lbItem = null; let phDay = 'all';
+$('#lbDay').innerHTML = DAYS.map((d, i) => `<option value="${i}">${esc(d.d)}・${esc(d.date)}</option>`).join('') + '<option value="">其他日期</option>';
+const phShown = () => photos.filter(p => phDay === 'all' || (phDay === 'other' ? p.day_index == null : p.day_index === phDay));
 const pubUrl = path => sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
 function initPhotos() {
   if (phReady) return renderPhotos(); phReady = true;
@@ -608,11 +611,16 @@ async function loadPhotos() {
   photos = data || []; renderPhotos();
 }
 function renderPhotos() {
-  $('#phEmpty').classList.toggle('hide', photos.length > 0);
+  const cnt = k => photos.filter(p => k === 'all' || (k === 'other' ? p.day_index == null : p.day_index === k)).length;
+  const tabs = [['all', '全部'], ...DAYS.map((d, i) => [i, d.d]), ['other', '其他']].filter(([k]) => k === 'all' || cnt(k) > 0 || typeof k === 'number');
+  $('#phTabs').innerHTML = tabs.map(([k, l]) => `<button type="button" role="tab" data-phd="${k}" aria-selected="${phDay === k}">${esc(l)} ${cnt(k)}</button>`).join('');
+  const shown = phShown();
+  $('#phEmpty').classList.toggle('hide', shown.length > 0);
+  $('#phEmpty').textContent = photos.length ? '這一天還沒有照片。' : '還沒有照片，旅行時記得上傳！';
   $('#phGrid').classList.toggle('selecting', selecting);
-  $('#phGrid').innerHTML = photos.map(p => `<button type="button" class="ph ${sel.has(p.id) ? 'on' : ''}" data-id="${esc(p.id)}" aria-label="照片，${esc(p.uploader || '')} 上傳"><img src="${esc(pubUrl(p.path))}" loading="lazy" alt=""><span class="tick">✓</span><small>${esc(p.uploader || '')}</small></button>`).join('');
+  $('#phGrid').innerHTML = shown.map(p => `<button type="button" class="ph ${sel.has(p.id) ? 'on' : ''}" data-id="${esc(p.id)}" aria-label="照片，${esc(p.uploader || '')} 上傳"><img src="${esc(pubUrl(p.path))}" loading="lazy" alt=""><span class="tick">✓</span><small>${p.day_index != null ? esc(DAYS[p.day_index].d) + '・' : ''}${esc(p.uploader || '')}</small></button>`).join('');
   $('#dlBtn').textContent = `下載 (${sel.size})`;
-  if (!selecting && photos.length) $('#phStatus').textContent = `共 ${photos.length} 張`;
+  if (!selecting && photos.length) $('#phStatus').textContent = `共 ${photos.length} 張，上傳時會照拍攝日期自動分到 Day 1–5`;
 }
 $('#selBtn').addEventListener('click', () => {
   selecting = !selecting; if (!selecting) sel.clear();
@@ -621,12 +629,14 @@ $('#selBtn').addEventListener('click', () => {
   $('#phStatus').textContent = selecting ? '點照片來選取，可以選多張' : `共 ${photos.length} 張`;
   renderPhotos();
 });
-$('#allBtn').addEventListener('click', () => { if (sel.size === photos.length) sel.clear(); else photos.forEach(p => sel.add(p.id)); renderPhotos(); });
+$('#allBtn').addEventListener('click', () => { const shown = phShown(); if (shown.every(p => sel.has(p.id))) shown.forEach(p => sel.delete(p.id)); else shown.forEach(p => sel.add(p.id)); renderPhotos(); });
+$('#phTabs').addEventListener('click', e => { const b = e.target.closest('[data-phd]'); if (!b) return; const k = b.dataset.phd; phDay = k === 'all' || k === 'other' ? k : +k; renderPhotos(); });
+$('#lbDay').addEventListener('change', async () => { if (!lbItem) return; const v = $('#lbDay').value; const day_index = v === '' ? null : +v; const { error } = await sb.from('photos').update({ day_index }).eq('id', lbItem.id); if (error) return toast('修改失敗'); lbItem.day_index = day_index; toast('已移到 ' + (day_index == null ? '其他日期' : DAYS[day_index].d)); loadPhotos(); });
 $('#phGrid').addEventListener('click', e => {
   const b = e.target.closest('.ph'); if (!b) return; const id = b.dataset.id;
   if (selecting) { sel.has(id) ? sel.delete(id) : sel.add(id); renderPhotos(); return; }
   lbItem = photos.find(p => p.id === id); if (!lbItem) return;
-  $('#lbImg').src = pubUrl(lbItem.path); $('#lbMeta').textContent = `${lbItem.uploader || ''} 上傳`; $('#lightbox').classList.remove('hide');
+  $('#lbImg').src = pubUrl(lbItem.path); $('#lbMeta').textContent = `${lbItem.uploader || ''} 上傳${lbItem.taken_at ? '・拍攝於 ' + (new Date(lbItem.taken_at).getMonth() + 1) + '/' + new Date(lbItem.taken_at).getDate() : ''}`; $('#lbDay').value = lbItem.day_index == null ? '' : String(lbItem.day_index); $('#lightbox').classList.remove('hide');
 });
 $('#lbClose').addEventListener('click', () => $('#lightbox').classList.add('hide'));
 $('#lightbox').addEventListener('click', e => { if (e.target.id === 'lightbox') $('#lightbox').classList.add('hide'); });
@@ -648,7 +658,7 @@ async function downloadPhotos(list) {
     if (list.length === 1) { $('#phStatus').textContent = '下載中…'; const r = await fetch(pubUrl(list[0].path)); saveBlob(await r.blob(), `bkk-${list[0].id.slice(0, 8)}.jpg`); $('#phStatus').textContent = '已下載'; return; }
     if (!window.JSZip) return toast('下載元件沒載入，請重新整理');
     const zip = new JSZip(); let n = 0;
-    for (const p of list) { const r = await fetch(pubUrl(p.path)); zip.file(`bkk-${String(++n).padStart(3, '0')}-${p.uploader || ''}.jpg`, await r.blob()); $('#phStatus').textContent = `打包中 ${n} / ${list.length}…`; }
+    for (const p of list) { const r = await fetch(pubUrl(p.path)); zip.file(`${p.day_index != null ? DAYS[p.day_index].d.replace(' ', '') + '/' : ''}bkk-${String(++n).padStart(3, '0')}-${p.uploader || ''}.jpg`, await r.blob()); $('#phStatus').textContent = `打包中 ${n} / ${list.length}…`; }
     saveBlob(await zip.generateAsync({ type: 'blob' }), `泰素交麻妓-${list.length}張.zip`);
     $('#phStatus').textContent = `已下載 ${list.length} 張（zip 檔）`;
   } catch (e) { console.error(e); toast('下載失敗，請再試一次'); }
@@ -672,12 +682,13 @@ $('#upInput').addEventListener('change', async e => {
   for (const [i, f] of files.entries()) {
     $('#phStatus').textContent = `上傳中 ${i + 1} / ${files.length}…`;
     try {
+      const taken = await photoDate(f);
       const blob = await compress(f);
       const ext = blob.type === 'image/jpeg' ? 'jpg' : (f.name.split('.').pop() || 'jpg').toLowerCase();
       const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
       const up = await sb.storage.from('photos').upload(path, blob, { contentType: blob.type || 'image/jpeg' });
       if (up.error) throw up.error;
-      const ins = await sb.from('photos').insert({ path, uploader: me });
+      const ins = await sb.from('photos').insert({ path, uploader: me, taken_at: taken.toISOString(), day_index: dayOfDate(taken) });
       if (ins.error) throw ins.error;
       ok++;
     } catch (err) { console.error(err); fail++; }
@@ -685,6 +696,90 @@ $('#upInput').addEventListener('change', async e => {
   $('#phStatus').textContent = `上傳完成 ${ok} 張${fail ? `，${fail} 張失敗` : ''}`;
   loadPhotos();
 });
+
+// ===== 房間分配 =====
+let rooms = [], roomReady = false, rmEdit = null;
+$('#rmWho').innerHTML = NAMES.map(n => `<label><input type="checkbox" value="${esc(n)}">${esc(n)}</label>`).join('');
+function initRooms() {
+  if (roomReady) return renderRooms(); roomReady = true;
+  if (!sb) { $('#rmList').innerHTML = '<p class="err">連不上資料庫。</p>'; return; }
+  loadRooms();
+  sb.channel('room').on('postgres_changes', { event: '*', schema: 'public', table: 'rooms' }, loadRooms).subscribe();
+}
+async function loadRooms() {
+  const { data, error } = await sb.from('rooms').select('*').order('sort').order('created_at');
+  if (error) { $('#rmList').innerHTML = '<p class="err">讀取失敗，請重新整理。</p>'; return; }
+  rooms = data || []; renderRooms(); renderMyRoom();
+}
+function renderRooms() {
+  const admin = me === ADMIN;
+  $('#rmCard').classList.toggle('hide', !admin);
+  $('#rmNote').textContent = admin ? '' : `房間由 ${ADMIN} 統一安排，要換房請找 ${ADMIN}。`;
+  $('#rmList').innerHTML = rooms.length ? rooms.map(r => `<div class="room"><div class="row" style="justify-content:space-between"><h3>${r.room_no ? `${esc(r.room_no)} 號房` : '房號未定'}</h3>${admin ? `<span class="row"><button type="button" class="btn sm ghost" data-rmedit="${esc(r.id)}">修改</button><button type="button" class="btn sm ghost" data-rmdel="${esc(r.id)}">刪除</button></span>` : ''}</div><div class="chips">${(r.members || []).map(n => `<span class="${n === me ? 'me' : ''}">${esc(n)}</span>`).join('') || '<span class="muted">還沒有人</span>'}</div>${r.note ? `<p class="small muted" style="margin:6px 0 0">${esc(r.note)}</p>` : ''}</div>`).join('') : '<p class="muted">還沒有分配房間。</p>';
+  const used = new Set(rooms.flatMap(r => r.members || []));
+  const left = NAMES.filter(n => !used.has(n));
+  $('#rmLeft').textContent = rooms.length ? (left.length ? `還沒分到房間：${left.join('、')}` : '7 個人都分好了 ✅') : '';
+}
+function renderMyRoom() {
+  const el = $('#roomCard'); if (!el) return;
+  const r = rooms.find(x => (x.members || []).includes(me));
+  el.innerHTML = r ? `<h3>我的房間</h3><div class="row" style="justify-content:space-between;margin-top:6px"><span style="font-size:28px;font-weight:900;color:var(--pink)">${r.room_no ? esc(r.room_no) + ' 號房' : '房號未定'}</span><span class="small muted">點看全部</span></div><div class="small" style="margin-top:4px">室友：${(r.members || []).filter(n => n !== me).map(esc).join('、') || '自己一間'}</div>` : `<h3>我的房間</h3><p class="muted" style="margin:6px 0 0">${rooms.length ? '你還沒被分到房間' : '房間還沒分配'}</p>`;
+}
+function resetRoomForm() { rmEdit = null; $('#rmForm').reset(); $('#rmTitle').textContent = '新增房間'; $('#rmSubmit').textContent = '新增'; $('#rmCancel').classList.add('hide'); $('#rmErr').textContent = ''; }
+$('#rmCancel').addEventListener('click', resetRoomForm);
+$('#rmForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (me !== ADMIN) return; $('#rmErr').textContent = '';
+  const members = $$('#rmWho input').filter(c => c.checked).map(c => c.value);
+  if (!members.length) return $('#rmErr').textContent = '至少勾一個人';
+  const clash = members.filter(n => rooms.some(r => r.id !== rmEdit && (r.members || []).includes(n)));
+  if (clash.length) return $('#rmErr').textContent = `${clash.join('、')} 已經在別的房間了，先從那間移掉`;
+  const row = { room_no: $('#rmNo').value.trim() || null, members, note: $('#rmMemo').value.trim() || null, updated_at: new Date().toISOString() };
+  if (!rmEdit) row.sort = rooms.length;
+  $('#rmSubmit').disabled = true;
+  const res = rmEdit ? await sb.from('rooms').update(row).eq('id', rmEdit) : await sb.from('rooms').insert(row);
+  $('#rmSubmit').disabled = false;
+  if (res.error) return $('#rmErr').textContent = '儲存失敗：' + res.error.message;
+  toast(rmEdit ? '已修改房間' : '已新增房間'); resetRoomForm(); loadRooms();
+});
+$('#rmList').addEventListener('click', async e => {
+  const ed = e.target.closest('[data-rmedit]'), dl = e.target.closest('[data-rmdel]');
+  if (ed) { const r = rooms.find(x => x.id === ed.dataset.rmedit); if (!r) return; rmEdit = r.id; $('#rmNo').value = r.room_no || ''; $('#rmMemo').value = r.note || ''; $$('#rmWho input').forEach(c => c.checked = (r.members || []).includes(c.value)); $('#rmTitle').textContent = '修改房間'; $('#rmSubmit').textContent = '儲存修改'; $('#rmCancel').classList.remove('hide'); $('#rmForm').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  if (dl) { const r = rooms.find(x => x.id === dl.dataset.rmdel); if (!r || !await confirmBox(`確定刪除${r.room_no ? ' ' + r.room_no + ' 號房' : '這間房'}嗎？`)) return; await sb.from('rooms').delete().eq('id', r.id); toast('已刪除'); loadRooms(); }
+});
+
+// ===== 照片拍攝日期（讀 EXIF） =====
+async function photoDate(file) {
+  try {
+    const buf = await file.slice(0, 256 * 1024).arrayBuffer(); const v = new DataView(buf);
+    if (v.getUint16(0) !== 0xFFD8) throw 0;
+    let o = 2;
+    while (o < v.byteLength - 4) {
+      const mk = v.getUint16(o), len = v.getUint16(o + 2);
+      if (mk === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) {
+        const t = o + 10, le = v.getUint16(t) === 0x4949;
+        const u16 = x => v.getUint16(x, le), u32 = x => v.getUint32(x, le);
+        const readStr = (off, n) => { let r = ''; for (let i = 0; i < n - 1; i++) r += String.fromCharCode(v.getUint8(t + off + i)); return r; };
+        const scan = (ifd, tags) => { const n = u16(t + ifd); const out = {}; for (let i = 0; i < n; i++) { const e = t + ifd + 2 + i * 12; const tag = u16(e); if (tags.includes(tag)) out[tag] = tag === 0x8769 ? u32(e + 8) : readStr(u32(e + 8), u32(e + 4)); } return out; };
+        const ifd0 = scan(u32(t + 4), [0x8769, 0x0132]);
+        let ds = null;
+        if (ifd0[0x8769]) ds = scan(ifd0[0x8769], [0x9003])[0x9003];
+        ds = ds || ifd0[0x0132];
+        const m = /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d)/.exec(ds || '');
+        if (m) return new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]);
+        break;
+      }
+      o += 2 + len;
+    }
+  } catch (e) {}
+  return file.lastModified ? new Date(file.lastModified) : new Date();
+}
+function dayOfDate(d) {
+  const day0 = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const i = Math.round((day0 - tripDate(0)) / 86400000);
+  if (i >= 0 && i < TRIP_DAYS) return i;
+  if (i === TRIP_DAYS && d.getHours() < 8) return TRIP_DAYS - 1; // 1/18 凌晨算 Day 5
+  return null;
+}
 
 // ===== 給司機看 =====
 // [中文名, 泰文名, 泰文地址或區域, 英文名, 地圖查詢]
@@ -778,6 +873,6 @@ $('#copyAddr').addEventListener('click', async () => {
 // ===== 啟動 =====
 renderDayTabs(); renderDay(); renderMe();
 if (!me) showLogin();
-startMoneyData(); initMeet();
+startMoneyData(); initMeet(); initRooms();
 route();
 })();
