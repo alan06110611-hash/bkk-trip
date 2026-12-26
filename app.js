@@ -28,7 +28,7 @@ try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e)
 // ===== 行程資料 =====
 // [時間, 名稱, 說明, 地圖查詢(可省略), 重點?, 早餐選項?]
 const DAYS = [
-  { d: 'Day 1', date: '1/13（三）', title: '抵達＋河濱夜市', imgs: ['day05', 'day1'], items: [
+  { d: 'Day 1', date: '1/13（三）', title: '抵達＋河濱夜市', imgs: ['b1'], items: [
     ['06:10', 'A 組 桃園機場 T2 集合', '08:25 BR211 起飛，11:30 抵達', 'Taoyuan International Airport Terminal 2'],
     ['07:15', 'B 組 桃園機場 T2 集合', '09:45 BR201 起飛，12:50 抵達', 'Taoyuan International Airport Terminal 2'],
     ['11:30', 'A 組抵達素萬那普機場', '領行李、換錢、在機場吃午餐等 B 組', 'Suvarnabhumi Airport'],
